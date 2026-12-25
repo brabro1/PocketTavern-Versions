@@ -1,0 +1,190 @@
+/* The number row (DESIGN.md → Components → Number and slider): label, value pill, optional description, slider under them. */
+
+.pt-number-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--pt-space-3);
+    row-gap: var(--pt-space-1);
+    font-family: var(--pt-font-ui);
+}
+
+.pt-number-label {
+    min-width: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-body);
+    font-weight: 500;
+    line-height: 1.45;
+}
+
+.pt-number-hint {
+    grid-column: 1 / -1;
+    margin: 0;
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    line-height: 1.4;
+}
+
+/* The value pill: 36px tall inside a 44px hit area, at least 64px wide, tabular numbers. */
+.pt-value-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--pt-space-1);
+    min-width: 64px;
+    min-height: 36px;
+    margin: var(--pt-space-1) 0;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid color-mix(in srgb, var(--pt-text-secondary) 24%, var(--pt-border));
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    box-shadow: var(--pt-highlight);
+    color: var(--pt-text-primary);
+    cursor: text;
+    transition: border-color var(--pt-dur-fast) var(--pt-ease), box-shadow var(--pt-dur-fast) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    .pt-value-pill:hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 45%, var(--pt-border));
+    }
+}
+
+.pt-value-pill:focus-within {
+    border-color: var(--pt-accent);
+    box-shadow: 0 0 0 3px var(--pt-accent-soft);
+}
+
+.pt-value-input {
+    width: 7ch;
+    min-height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-body);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    field-sizing: content;
+}
+
+.pt-value-input:focus-visible {
+    outline: none;
+}
+
+.pt-value-unit {
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+}
+
+/* The slider: 44px hit height, 6px rounded track with crisp unfilled contrast and accent fill, 22px accent knob.
+   [type="range"] outranks SillyTavern's own input[type="range"] rule (its bar, filter and transitions). */
+.pt-slider[type="range"] {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    filter: none;
+    transition: none;
+    cursor: pointer;
+    touch-action: pan-y;
+    -webkit-appearance: none;
+    appearance: none;
+    --pt-track-bg: color-mix(in srgb, var(--pt-text-secondary) 26%, var(--pt-surface-elevated));
+    --pt-track: linear-gradient(to right, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
+}
+
+.pt-slider[type="range"]:dir(rtl),
+[dir="rtl"] .pt-slider[type="range"] {
+    --pt-track: linear-gradient(to left, var(--pt-accent) var(--pt-fill, 0%), var(--pt-track-bg) var(--pt-fill, 0%));
+}
+
+.pt-slider[type="range"]::-webkit-slider-runnable-track {
+    height: 6px;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-track);
+}
+
+.pt-slider[type="range"]::-moz-range-track {
+    height: 6px;
+    border: 0;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-track-bg);
+}
+
+.pt-slider[type="range"]::-moz-range-progress {
+    height: 6px;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+}
+
+/* The 22px thumb sits centred on the 6px track: (6 − 22) / 2 = −8px. */
+.pt-slider[type="range"]::-webkit-slider-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    margin-top: -8px;
+    border: 2px solid var(--pt-surface);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    box-shadow: var(--pt-shadow-raise);
+    -webkit-appearance: none;
+    appearance: none;
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-slider[type="range"]::-moz-range-thumb {
+    box-sizing: border-box;
+    width: 22px;
+    height: 22px;
+    border: 2px solid var(--pt-surface);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    box-shadow: var(--pt-shadow-raise);
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+@media (hover: hover) {
+    .pt-slider[type="range"]:hover::-webkit-slider-thumb {
+        transform: scale(1.08);
+    }
+
+    .pt-slider[type="range"]:hover::-moz-range-thumb {
+        transform: scale(1.08);
+    }
+}
+
+.pt-slider[type="range"]:active::-webkit-slider-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise);
+}
+
+.pt-slider[type="range"]:active::-moz-range-thumb {
+    transform: scale(1.16);
+    box-shadow: 0 0 0 4px var(--pt-accent-soft), var(--pt-shadow-raise);
+}
+
+/* SillyTavern brightens ranges on hover and draws a 1px outline on focus; these win over both. */
+.pt-slider[type="range"]:hover {
+    filter: none;
+}
+
+.pt-slider[type="range"]:focus-visible {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: -8px;
+}
+
+/* On touch screens field text is 16px, or iPhones zoom in when the value pill is tapped. */
+html.pt-phone .pt-value-input {
+    font-size: var(--pt-text-md);
+}

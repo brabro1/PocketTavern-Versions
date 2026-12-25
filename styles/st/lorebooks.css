@@ -1,0 +1,1203 @@
+/* SillyTavern's World Info page as a lorebook's page or as Activation settings (DESIGN.md → Lorebooks;
+   html[data-pt-wi] is set by the shell while the page is open). The Lorebooks page itself is Pocket
+   Tavern's own (src/views/lorebooks.js). The !important rules beat SillyTavern's display rules and the
+   legacy restyle of this screen. */
+
+/* A lorebook's page: only that lorebook's editor. Active lorebooks, activation settings, New and Import
+   are on the Lorebooks page. Also hide SillyTavern's redundant <hr> and desktop table headers. */
+html.pt-on[data-pt-wi="book"] #WorldInfo #wiTopBlock,
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_create_button,
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_import_button,
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_create_button + small,
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_popup > hr,
+html.pt-on[data-pt-wi="book"] #WorldInfo #WIEntryHeaderTitlesPC,
+html.pt-on[data-pt-wi="book"] #WorldInfo #WorldInfoheader + .flex-container {
+    display: none !important;
+}
+
+/* Give the lorebook toolbar comfortable top spacing so its first button row never clips under the app bar. */
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_popup {
+    padding-top: 8px;
+}
+
+/* Primary accent on New Entry so adding lore is unmistakable. */
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_popup_new {
+    border-color: transparent !important;
+    background-color: var(--pt-accent) !important;
+    color: var(--pt-on-accent) !important;
+}
+
+/* Its name is in the header, so SillyTavern's lorebook dropdown goes (it shows while none is picked). */
+html.pt-on[data-pt-wi="book"].pt-wi-book #WorldInfo :is(#world_editor_select, #world_editor_select ~ .pt-picker, #world_editor_select ~ .select2-container) {
+    display: none !important;
+}
+
+/* Activation settings: SillyTavern's settings without the lorebook editor. */
+html.pt-on[data-pt-wi="settings"] #WorldInfo #world_popup {
+    display: none !important;
+}
+
+/* The settings fill the page: one slider per row, the switches under them (two columns crowded each
+   slider's name into its − button). */
+html.pt-on[data-pt-wi="settings"] #WorldInfo #wiActivationSettings {
+    flex-direction: column;
+}
+
+html.pt-on[data-pt-wi="settings"] #WorldInfo #wiSliders > * {
+    flex-basis: 100% !important;
+}
+
+/* Moved from the legacy styles (M5): the lorebook picker and its sheet, entry cards and keyword chips, and SillyTavern's World Info page. */
+
+.pt-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.pt-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.pt-chips-empty {
+    padding: 4px 4px;
+    color: var(--pt-text-secondary);
+    font-style: italic;
+}
+
+.pt-chip {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    min-width: 0;
+    /* 44px, so its × is a full tap target. */
+    min-height: 44px;
+    border: 1px solid var(--pt-border);
+    border-radius: 999px;
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-primary);
+    overflow: hidden;
+}
+
+/* The outline is drawn inside (a hairline, not a shadow), so the × fills all 44px instead of 42px within a border. */
+.pt-chip:not(.pt-chip-more) {
+    border: 0;
+    box-shadow: inset 0 0 0 1px var(--pt-border);
+}
+
+.pt-chip-text {
+    align-self: center;
+    min-width: 0;
+    padding: 8px 4px 8px 16px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.pt-chip-x {
+    flex: 0 0 auto;
+    width: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.pt-chip-x:active {
+    background: color-mix(in srgb, var(--pt-accent) 35%, transparent);
+}
+
+.pt-chip-more {
+    align-items: center;
+    padding: 8px 16px;
+    border-style: dashed;
+    font: inherit;
+    cursor: pointer;
+}
+
+.pt-open,
+.pt-clear {
+    min-height: var(--pt-tap);
+}
+
+.pt-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.pt-open .pt-count {
+    margin-inline-start: auto;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-open .pt-open-label {
+    margin-inline-end: auto;
+}
+
+.pt-picker-single {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.pt-single {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    min-height: var(--pt-tap);
+    margin: 0;
+    padding: 8px 16px;
+    text-align: start;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.pt-single-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.pt-single-empty .pt-single-label {
+    color: var(--pt-text-secondary);
+}
+
+.pt-chevron {
+    flex: 0 0 auto;
+    opacity: 0.7;
+    font-size: 0.8em;
+}
+
+.pt-clear {
+    flex: 0 0 var(--pt-tap);
+    padding: 0;
+    margin: 0;
+}
+
+.pt-search {
+    position: relative;
+    flex: 0 0 auto;
+    margin: 8px 16px 4px;
+}
+
+input[type='search'].pt-search-input {
+    width: 100%;
+    min-height: 46px;
+    margin: 0;
+    padding-block: 8px;
+    padding-inline: 40px 48px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font-size: 16px;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type='search'].pt-search-input::placeholder {
+    color: var(--pt-text-secondary);
+    opacity: 1;
+}
+
+input[type='search'].pt-search-input:focus {
+    outline: 2px solid color-mix(in srgb, var(--pt-accent) 70%, transparent);
+    outline-offset: 0;
+}
+
+input[type='search'].pt-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.pt-search-clear {
+    position: absolute;
+    inset-inline-end: 2px;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+}
+
+.pt-search-clear[hidden] {
+    display: none;
+}
+
+.pt-controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.pt-tools {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 8px 16px 4px;
+}
+
+.pt-tools:empty {
+    display: none;
+}
+
+.pt-seg-count {
+    min-width: 1.6em;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+}
+
+.pt-clear-all {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 16px;
+}
+
+.pt-clear-all[disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.pt-list {
+    flex: 1 1 auto;
+    min-height: 120px;
+    margin: 8px 0 0;
+    padding: 4px 12px 8px;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.pt-row-btn {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    min-height: 54px;
+    padding-block: 8px;
+    padding-inline: 12px 12px;
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-row-btn:active {
+    background: color-mix(in srgb, var(--pt-text-primary) 10%, transparent);
+}
+
+.pt-row-on {
+    background: var(--pt-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pt-accent) 45%, transparent);
+}
+
+.pt-row-flash {
+    background: color-mix(in srgb, var(--pt-accent) 30%, transparent);
+}
+
+.pt-mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid color-mix(in srgb, var(--pt-text-primary) 40%, transparent);
+    border-radius: 8px;
+    color: transparent;
+    font-size: 14px;
+    transition: background var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+.pt-row-on .pt-mark {
+    border-color: var(--pt-accent);
+    background: var(--pt-accent);
+    color: var(--pt-bg);
+}
+
+.pt-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.pt-name {
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.pt-name-none {
+    color: var(--pt-text-secondary);
+    font-style: italic;
+}
+
+.pt-name mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--pt-accent) 45%, transparent);
+    color: inherit;
+}
+
+.pt-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pt-badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    color: var(--pt-text-secondary);
+    font-size: 0.72em;
+}
+
+.pt-edit {
+    flex: 0 0 52px;
+    border: 0;
+    border-radius: var(--pt-radius-sm);
+    background: transparent;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+}
+
+.pt-edit:active {
+    background: color-mix(in srgb, var(--pt-text-primary) 12%, transparent);
+}
+
+.pt-foot {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 16px 12px;
+    border-top: 1px solid var(--pt-divider);
+    font-size: 0.85em;
+}
+
+.pt-foot p {
+    margin: 0;
+}
+
+.pt-status {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.pt-hint {
+    color: var(--pt-text-secondary);
+}
+
+/* Long lists keep one stable height so the search field does not jump while filtering. */
+.pt-panel-fixed {
+    height: min(88%, 760px);
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-aspect-ratio: 3/2) {
+    .pt-list {
+        min-height: 80px;
+    }
+}
+
+dialog.pt-compact .pt-panel-fixed {
+    height: 100%;
+}
+
+dialog.pt-compact .pt-hint {
+    display: none;
+}
+
+dialog.pt-compact .pt-search {
+    margin: 8px 12px 4px;
+}
+
+dialog.pt-compact input[type='search'].pt-search-input {
+    min-height: 40px;
+}
+
+dialog.pt-compact .pt-tools {
+    margin: 4px 12px 0;
+}
+
+dialog.pt-compact .pt-clear-all {
+    min-height: 40px;
+}
+
+dialog.pt-compact .pt-list {
+    min-height: 0;
+    margin-top: 4px;
+}
+
+dialog.pt-compact .pt-row-btn {
+    min-height: 46px;
+}
+
+dialog.pt-compact .pt-foot {
+    padding: 4px 16px 8px;
+}
+
+/* Wide-but-short (landscape phone): search and filters share one row. */
+@media (min-width: 520px) {
+    dialog.pt-compact .pt-controls {
+        flex-direction: row;
+        align-items: center;
+        gap: 12px;
+        margin: 8px 12px 0;
+    }
+
+    dialog.pt-compact .pt-controls .pt-search {
+        flex: 1 1 36%;
+        margin: 0;
+    }
+
+    dialog.pt-compact .pt-controls .pt-tools {
+        flex: 1 1 64%;
+        margin: 0;
+    }
+}
+
+/* The lorebook editor sits inside the Lorebooks page (SillyTavern 1.19), so the page
+   scrolls it as one. Scoped to html.pt-lore-ui so turning Pocket Tavern's Lorebook UI off
+   leaves SillyTavern's own World Info (and lorebook extensions) untouched (issue #16). */
+html.pt-shell.pt-lore-ui #WorldInfo #world_popup {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible;
+}
+
+html.pt-shell.pt-lore-ui #WorldInfo #world_popup_entries_list {
+    flex: 0 0 auto;
+    overflow: visible;
+}
+
+/* Quick filter strip above the entries list (All / Enabled / Constant / Disabled + token total). */
+html.pt-lorecards .pt-lore-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 8px 0 12px;
+}
+
+html.pt-lorecards .pt-lore-filter-pills {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.pt-lorecards .pt-lore-filter-pills::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-lorecards .pt-lore-chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: 999px;
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-lorecards .pt-lore-chip--on {
+    border-color: color-mix(in srgb, var(--pt-accent) 55%, transparent);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+}
+
+html.pt-lorecards .pt-lore-chip-count {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.78;
+}
+
+html.pt-lorecards .pt-lore-summary {
+    color: var(--pt-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* Filter visibility on closed cards (open editor stays visible). */
+html.pt-lorecards #world_popup_entries_list[data-pt-filter="active"] > .world_entry[data-pt-disabled="1"]:not(.pt-entry-open),
+html.pt-lorecards #world_popup_entries_list[data-pt-filter="disabled"] > .world_entry[data-pt-disabled="0"]:not(.pt-entry-open),
+html.pt-lorecards #world_popup_entries_list[data-pt-filter="constant"] > .world_entry:not([data-pt-state="constant"]):not(.pt-entry-open),
+html.pt-lorecards #world_popup_entries_list[data-pt-filter="constant"] > .world_entry[data-pt-disabled="1"]:not(.pt-entry-open) {
+    display: none !important;
+}
+
+/* Closed entry cards: tight, scannable, crisp surface separation with a subtle left status indicator. */
+html.pt-lorecards #world_popup_entries_list .world_entry {
+    position: relative;
+    margin: 0 0 8px;
+    padding: 12px 12px 12px 16px;
+    border: 1px solid var(--pt-border) !important;
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface) !important;
+    box-shadow: var(--pt-shadow-card);
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color var(--pt-dur-fast) var(--pt-ease), opacity var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open)::before {
+    content: '';
+    position: absolute;
+    inset-block: 8px;
+    inset-inline-start: 0;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--pt-ok);
+    pointer-events: none;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry[data-pt-state="constant"]:not(.pt-entry-open)::before {
+    background: var(--pt-info);
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry[data-pt-state="vectorized"]:not(.pt-entry-open)::before {
+    background: var(--pt-accent);
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry[data-pt-disabled="1"]:not(.pt-entry-open) {
+    opacity: 0.58;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry[data-pt-disabled="1"]:not(.pt-entry-open)::before {
+    background: var(--pt-text-muted);
+}
+
+@media (hover: hover) {
+    html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open):hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 40%, var(--pt-border));
+    }
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls {
+    display: grid !important;
+    grid-template-areas:
+        "kill title state open"
+        "preview preview preview preview"
+        "keys keys keys keys"
+        "meta meta meta meta";
+    grid-template-columns: 52px minmax(0, 1fr) auto 32px;
+    align-items: center;
+    gap: 8px;
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .flex-container,
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls .WIEntryTitleAndStatus,
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls .WIEntryTitleAndStatus > .flex-container {
+    display: contents !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .killSwitch {
+    grid-area: kill;
+    justify-self: center;
+    font-size: 24px;
+    cursor: pointer;
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
+    grid-area: title;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--pt-text-primary);
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    field-sizing: content;
+    resize: none;
+    overflow: hidden;
+}
+
+/* Native emoji strategy dropdown stays in the DOM (never moved); hidden because .pt-entry-state drives it cleanly. */
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls select[name="entryStateSelector"] {
+    display: none !important;
+}
+
+/* Clean semantic strategy badge (Triggered / Constant / Vectorized). */
+html.pt-lorecards #world_popup_entries_list .pt-entry-state {
+    grid-area: state;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: 999px;
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-state-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--pt-ok);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-state[data-state="constant"] .pt-state-dot {
+    background: var(--pt-info);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-state[data-state="constant"] {
+    border-color: color-mix(in srgb, var(--pt-info) 45%, transparent);
+    background: color-mix(in srgb, var(--pt-info) 12%, transparent);
+    color: var(--pt-info);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-state[data-state="vectorized"] .pt-state-dot {
+    background: var(--pt-accent);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-state[data-state="vectorized"] {
+    border-color: color-mix(in srgb, var(--pt-accent) 45%, transparent);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle {
+    grid-area: open;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    color: var(--pt-text-secondary);
+    cursor: pointer;
+}
+
+/* 2-line content preview on closed cards. */
+html.pt-lorecards #world_popup_entries_list .pt-entry-preview {
+    grid-area: preview;
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--pt-text-secondary);
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-preview[hidden] {
+    display: none;
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-keys {
+    grid-area: keys;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-keys[hidden] {
+    display: none;
+}
+
+.pt-key-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pt-key-more {
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-secondary);
+}
+
+/* Compact metadata summary row on closed cards (Position · Order · Tokens · Sticky/Group). */
+html.pt-lorecards #world_popup_entries_list .pt-entry-meta {
+    grid-area: meta;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding-top: 4px;
+    border-top: 1px solid var(--pt-divider);
+    color: var(--pt-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-entry-meta-item {
+    white-space: nowrap;
+}
+
+/* Hide the 4 raw inputs (Position, Depth, Order, Chance) on closed cards; they live cleanly in the Placement tab when open. */
+html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open) .WIEnteryHeaderControls {
+    display: none !important;
+}
+
+/* Position, depth, order and chance when shown inside the opened Placement tab: spacious 2x2 grid. */
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls {
+    grid-area: meta;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    width: 100%;
+    padding-top: 8px;
+}
+
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls > .world_entry_form_control {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    margin: 0;
+}
+
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls > [style*="none"],
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls > :has(> [style*="visibility: hidden"]) {
+    visibility: visible;
+}
+
+/* Depth only applies to some positions; hide its whole cell when SillyTavern hides it so Position spans cleanly. */
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls > .world_entry_form_control:has(> input[style*="visibility: hidden"]) {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls > [name="PositionBlock"]:has(+ .world_entry_form_control > input[style*="visibility: hidden"]) {
+    grid-column: 1 / -1;
+}
+
+html.pt-lorecards #world_popup_entries_list .WIEnteryHeaderControls label {
+    display: block !important;
+    margin: 0 0 4px;
+    color: var(--pt-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* Move, duplicate and delete live in the opened entry, not on every card. */
+html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open) > .world_entry_form > .inline-drawer > .inline-drawer-header > i.menu_button {
+    display: none !important;
+}
+
+/* One card per entry (SillyTavern's own card box inside it would double up). */
+html.pt-lorecards #world_popup_entries_list .world_entry .world_entry_form {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header {
+    display: flex !important;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+    padding: 0 !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry:not(.pt-entry-open) > .world_entry_form > .inline-drawer > .inline-drawer-header > .drag-handle {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    color: var(--pt-text-secondary);
+    opacity: 0.85;
+    font-size: 16px;
+    cursor: grab;
+    touch-action: none;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html.pt-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
+    width: 100% !important;
+    max-width: none !important;
+    flex: none !important;
+}
+
+/* An opened entry fills the page between the bars, structured with a 4-tab segmented header. */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
+    position: fixed;
+    inset: var(--topBarBlockSize, 0px) 0 var(--pt-bottom, 0px) 0;
+    z-index: var(--pt-z-editor);
+    margin: 0;
+    padding: 0 calc(16px + var(--pt-safe-right, 0px)) 24px calc(16px + var(--pt-safe-left, 0px));
+    border: 0;
+    border-radius: 0;
+    background: var(--pt-bg);
+    box-shadow: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    cursor: default;
+    animation: pt-fade var(--pt-dur) var(--pt-ease);
+}
+
+/* Flat CSS Grid on the opened editor header: display: contents lets thin_controls children and the
+   3 action icons share one clean grid without moving a single SillyTavern DOM node.
+   Navigation back to the entry list uses the top app bar (issue #28), so the inner toggle is hidden. */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header {
+    position: relative;
+    z-index: 2;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 44px 44px 52px;
+    grid-template-areas:
+        "title title title kill"
+        "state move  dup   del"
+        "tabs  tabs  tabs  tabs"
+        "meta  meta  meta  meta";
+    align-items: center;
+    gap: 8px;
+    margin: 0 -16px 12px;
+    padding: 12px 16px !important;
+    border-bottom: 1px solid var(--pt-divider);
+    background: var(--pt-bg) !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
+    display: contents !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > .drag-handle,
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle,
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-preview,
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-keys,
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-meta {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-entry-state {
+    justify-self: start;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
+    font-size: 16px;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.menu_button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    border-radius: var(--pt-radius-sm);
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.move_entry_button {
+    grid-area: move;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.duplicate_entry_button {
+    grid-area: dup;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.delete_entry_button {
+    grid-area: del;
+    color: var(--pt-danger);
+}
+
+/* Segmented 4-tab bar (Content / Triggers / Placement / Advanced). */
+html.pt-lorecards #world_popup_entries_list .pt-entry-tabs {
+    grid-area: tabs;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-etab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 36px;
+    padding: 4px 4px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-lorecards #world_popup_entries_list .pt-etab--on {
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+    box-shadow: var(--pt-glow-soft);
+}
+
+/* Tab visibility rules (zero DOM moves: only the active section's native controls are shown). */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open:not([data-pt-etab="placement"]) .WIEnteryHeaderControls {
+    display: none !important;
+}
+
+/* On Content tab, keep Primary Keywords right above Content so normal entries edit in one place;
+   hide Logic & Optional Filter (they live on the Triggers tab). */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="content"] .world_entry_edit :is([name="perEntryOverridesBlock"], .pt-wi-timing, .pt-wi-filters, [name="WIEntryBottomControls"], .pt-wi-sources) {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="content"] .world_entry_edit [name="keywordsAndLogicBlock"] > :not(.keyprimary) {
+    display: none !important;
+}
+
+/* On Content tab, hide the 4 recursion checkboxes (they live cleanly on the Advanced tab). */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="content"] [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > div.flex-container {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="triggers"] .world_entry_edit :is([name="contentAndCharFilterBlock"], [name="perEntryOverridesBlock"], .pt-wi-timing) {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="placement"] .world_entry_edit :is([name="keywordsAndLogicBlock"], [name="contentAndCharFilterBlock"], [name="perEntryOverridesBlock"], .pt-wi-filters, [name="WIEntryBottomControls"], .pt-wi-sources) {
+    display: none !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="advanced"] .world_entry_edit :is([name="keywordsAndLogicBlock"], .pt-wi-timing, .pt-wi-filters, [name="WIEntryBottomControls"], .pt-wi-sources) {
+    display: none !important;
+}
+
+/* On Advanced tab, show ONLY the 4 recursion/budget flags from contentAndCharFilterBlock, hiding the content textarea. */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="advanced"] [name="contentAndCharFilterBlock"] textarea[name="content"],
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open[data-pt-etab="advanced"] [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > span {
+    display: none !important;
+}
+
+/* Fields stack instead of squeezing side by side. */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .world_entry_edit [name="keywordsAndLogicBlock"],
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .world_entry_edit > .flex-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-wi-timing {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .pt-wi-timing > :first-child {
+    grid-column: 1 / -1;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open [name="perEntryOverridesBlock"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open .world_entry_form_control {
+    width: 100%;
+    min-width: 0;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open textarea[name="content"] {
+    min-height: 48dvh;
+    padding: 12px;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open textarea[name="key"],
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open textarea[name="keysecondary"] {
+    min-height: 46px;
+    field-sizing: content;
+}
+
+/* "Content (Tokens: n)" on one line, the four recursion flags in two clean columns on the Advanced tab. */
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween {
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    gap: 8px;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > div.flex-container {
+    display: grid !important;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
+    margin: 4px 0;
+    padding: 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > div.flex-container label.checkbox {
+    flex-wrap: nowrap !important;
+    gap: 8px;
+    min-height: 36px;
+    line-height: 1.3;
+}
+
+/* The page below is not scrolled while an entry is open. */
+html.pt-entry-editing #WorldInfo {
+    overflow: hidden !important;
+}
+
+html.pt-lorecards #world_popup_entries_list .world_entry .world_entry_form > .inline-drawer {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+/* Lorebook entries and the prompt editor fill the panel they belong to. */
+html.pt-desktop.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open {
+    inset: var(--topBarBlockSize) auto 0 var(--pt-rail-w);
+    width: var(--pt-panel-w);
+    border-inline-end: 1px solid var(--pt-line);
+}
+
+/* Issue #10: the World Info panel lock means nothing in Pocket Tavern. */
+html.pt-on #WI_panel_pin_div {
+    display: none !important;
+}
+
+/* Issue #29: disable lorebook animations and transitions whenever motion is turned off. */
+html.pt-motion-off #world_popup_entries_list .world_entry,
+html.pt-motion-off #world_popup_entries_list .world_entry.pt-entry-open,
+html.pt-motion-off #world_popup_entries_list .pt-etab,
+html.pt-motion-off #world_popup_entries_list .pt-entry-state,
+html.pt-motion-off #pt-lore-filter .pt-lore-chip {
+    animation: none !important;
+    transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.pt-lorecards #world_popup_entries_list .world_entry,
+    html.pt-lorecards #world_popup_entries_list .world_entry.pt-entry-open,
+    html.pt-lorecards #world_popup_entries_list .pt-etab,
+    html.pt-lorecards #world_popup_entries_list .pt-entry-state,
+    html.pt-lorecards #pt-lore-filter .pt-lore-chip {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* The page row stays inside the page: "1-25 .. 30" on one line, and the page size picker moves to a line of its
+   own when the row is too narrow for it (it stuck out past the screen's edge on a phone). */
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--pt-space-1);
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-nav {
+    white-space: nowrap;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer {
+    flex: 1 0 96px;
+    min-width: 0;
+}
+
+html.pt-on[data-pt-wi="book"] #WorldInfo #world_info_pagination .paginationjs-size-changer select {
+    width: 100%;
+    min-width: 0;
+}
+
+/* A lorebook's toolbar (src/st/toolbars.js): New entry and ⋯ replace SillyTavern's nine icons; search, sort
+   and pages stay. Only while a lorebook is open; otherwise SillyTavern's buttons show as they were. */
+html.pt-on:not([data-pt-wi="book"].pt-wi-book) .pt-tb--lorebook {
+    display: none;
+}
+
+/* !important beats SillyTavern's `.menu_button` display. The picker's row holds only the picker (hidden
+   while a lorebook is open) and four of the icons, so it goes as a whole. */
+html.pt-on[data-pt-wi="book"].pt-wi-book #WorldInfo.pt-tb-managed :is(.pt-tb-managed, #world_popup_new, #OpenAllWIEntries, #CloseAllWIEntries, #world_backfill_memos, #world_apply_current_sorting, #world_refresh) {
+    display: none !important;
+}
+
+html.pt-on[data-pt-wi="book"].pt-wi-book #WorldInfo .pt-tb--lorebook {
+    margin-top: 0;
+}
