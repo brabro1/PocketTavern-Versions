@@ -1,0 +1,1339 @@
+/* SillyTavern's Characters screens while Pocket Tavern is on (DESIGN.md → Cards → Character card, Key screens →
+   Character page and editor; src/st/characters.js): the list as picture cards with labelled tools
+   strip, and the character editor's card with its tabs. Moved whole from styles/legacy.css (M3); the rules
+   that use !important beat SillyTavern's own list and form styles. */
+
+/* Neutralize SillyTavern's `transition: all 250ms` on `.avatar`: during swipes, list renders,
+   and chat streaming it spawned hundreds of main-thread transition animations per scroll. */
+html.pt-on :is(#rm_print_characters_block, #chat, #user_avatar_block) .avatar {
+    transition: none;
+}
+
+/* -- Characters page ------------------------------------------------------ */
+
+html.pt-touch #right-nav-panel {
+    padding: 8px 12px 0;
+}
+
+html.pt-touch #CharListButtonAndHotSwaps {
+    gap: 8px;
+    min-height: 52px;
+}
+
+html.pt-touch #rm_button_characters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--pt-radius-sm);
+    font-size: 20px;
+}
+
+html.pt-touch #rm_button_bar {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+html.pt-touch #rm_button_bar > .menu_button,
+html.pt-touch #rm_buttons_container > .menu_button,
+html.pt-touch #rm_button_search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border-radius: var(--pt-radius-sm);
+    font-size: 16px;
+}
+
+html.pt-touch #character_sort_order {
+    flex: 1 1 110px;
+    min-width: 0;
+    border-radius: var(--pt-radius-sm);
+}
+
+html.pt-touch #rm_print_characters_pagination {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: auto;
+}
+
+html.pt-touch #rm_print_characters_pagination .paginationjs {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.pt-touch #rm_print_characters_pagination .paginationjs-nav {
+    white-space: nowrap;
+}
+
+html.pt-touch #rm_print_characters_pagination .paginationjs select {
+    min-width: 0;
+    max-width: 96px;
+}
+
+html.pt-touch #form_character_search_form {
+    margin: 4px 0 8px;
+}
+
+html.pt-touch #character_search_bar {
+    min-height: 46px;
+    padding-left: 16px;
+    border-radius: var(--pt-radius-sm);
+}
+
+html.pt-touch .rm_tag_controls .tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+html.pt-touch .rm_tag_controls .tags::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-touch .rm_tag_filter .tag {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+}
+
+html.pt-touch #rm_print_characters_pagination {
+    gap: 8px;
+    min-height: 44px;
+}
+
+html.pt-touch #avatar_div_div,
+html.pt-touch #avatar_div_div img {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html.pt-touch #avatar_controls .menu_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+}
+
+/* -- Characters page tidy-up ---------------------------------------------- */
+
+html.pt-touch #HotSwapWrapper .hotswap::before {
+    color: var(--pt-text-muted);
+    font-size: 0.8em;
+}
+
+html.pt-touch #rm_button_selected_ch h2 {
+    margin: 4px 4px 8px;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+/* Scrollbars (DESIGN.md, section 7). On a phone nothing shows one: the chat, the pages, sheets and
+   lists scroll by touch, and SillyTavern's 11px bar would take room from the text. On the desktop
+   layout every list has a slim bar for the mouse (below); only the rail and the segmented
+   controls, which scroll sideways, never do. */
+html.pt-on :is(.pt-tabbar, .pt-segmented),
+html.pt-on:not(.pt-desktop) :is(.pt-list, .pt-menu-body, .pt-panel, #chat, .drawer-content, .scrollableInner, .popup-content, #rm_print_characters_block, #world_popup_entries_list, #user_avatar_block, #select_chat_div, #bg_menu_content, #completion_prompt_manager_popup, #movingDivs > div) {
+    scrollbar-width: none;
+}
+
+html.pt-on :is(.pt-tabbar, .pt-segmented)::-webkit-scrollbar,
+html.pt-on:not(.pt-desktop) :is(.pt-list, .pt-menu-body, .pt-panel, #chat, .drawer-content, .scrollableInner, .popup-content, #rm_print_characters_block, #world_popup_entries_list, #user_avatar_block, #select_chat_div, #bg_menu_content, #completion_prompt_manager_popup, #movingDivs > div)::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-touch #rm_print_characters_block .character_select_container,
+html.pt-touch #rm_print_characters_block .group_select_container {
+    align-self: center;
+}
+
+html.pt-touch #rm_print_characters_block {
+    gap: 4px;
+    padding: 4px 0 16px;
+}
+
+html.pt-touch #rm_print_characters_block .character_select,
+html.pt-touch #rm_print_characters_block .group_select,
+html.pt-touch #rm_print_characters_block .bogus_folder_select {
+    gap: 12px;
+    min-height: 72px;
+    margin: 0;
+    padding: 12px 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: color-mix(in srgb, var(--pt-text-primary) 4%, transparent);
+}
+
+html.pt-touch #rm_print_characters_block .character_select:active,
+html.pt-touch #rm_print_characters_block .group_select:active {
+    background: var(--pt-surface-elevated);
+}
+
+html.pt-touch body:not(.charListGrid) #rm_print_characters_block .avatar,
+html.pt-touch body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+}
+
+html.pt-touch body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    object-fit: cover;
+}
+
+html.pt-touch #rm_print_characters_block .ch_name {
+    font-size: 1.05em;
+    font-weight: 700;
+}
+
+html.pt-touch #rm_print_characters_block .ch_description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-top: 4px;
+    color: var(--pt-text-secondary);
+    font-size: 0.86em;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+html.pt-touch #rm_print_characters_block .ch_description[style*='none'] {
+    display: none;
+}
+
+/* Character editor */
+html.pt-touch #rm_ch_create_block {
+    padding-bottom: 24px;
+}
+
+html.pt-touch #rm_ch_create_block textarea {
+    border-radius: var(--pt-radius-sm);
+}
+
+/* The search box is always there, not behind a toggle. */
+html.pt-charpage #form_character_search_form {
+    display: block !important;
+    position: relative;
+}
+
+html.pt-charpage #rm_button_search {
+    display: none !important;
+}
+
+html.pt-charpage #character_search_bar {
+    box-sizing: border-box;
+    width: 100%;
+    height: 46px;
+    padding-left: 40px;
+    background-image: var(--pt-search-icon);
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 18px 18px;
+    font-size: 16px;
+}
+
+/* One row for the tool buttons and the sort menu. */
+html.pt-charpage #rm_button_bar {
+    flex-wrap: nowrap;
+}
+
+html.pt-charpage #rm_button_bar > .menu_button,
+html.pt-charpage #rm_buttons_container > .menu_button {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 42px;
+}
+
+html.pt-charpage #character_sort_order {
+    flex: 1 1 auto;
+    min-width: 76px;
+    height: 42px;
+}
+
+/* Grid view (SillyTavern's grid button): three big cards per row. */
+html.pt-charpage body.charListGrid #rm_print_characters_block {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+    padding-inline-end: 0;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    flex-direction: column;
+    align-items: center;
+    width: auto !important;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 8px 8px 12px;
+    border-radius: var(--pt-radius);
+    text-align: center;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .avatar {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: var(--pt-radius-sm);
+    overflow: hidden;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: var(--pt-radius-sm);
+    object-fit: cover;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .character_select_container,
+html.pt-charpage body.charListGrid #rm_print_characters_block .group_select_container {
+    align-self: stretch;
+    width: 100%;
+    margin-top: 8px;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .ch_name {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block :is(.ch_description, .tags, .ch_additional_info) {
+    display: none !important;
+}
+
+html.pt-charpage #avatar-and-name-block {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+/* The card's top: the picture at the start, the name and New chat · Recent chats beside it, the tools
+   under them. Side by side it is half as tall as stacked, so the fields start on the first screen.
+   Pinned (!important): Moonlit Echoes lays this area out its own way with !important sizes,
+   which squeezed the card tools into a sliver at the left (Kahvana's report). */
+html.pt-charpage #avatar_div {
+    display: grid !important;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-areas: 'pic name' 'pic go' 'tools tools';
+    grid-template-rows: auto auto auto;
+    align-items: center !important;
+    gap: var(--pt-space-2) var(--pt-space-4);
+}
+
+html.pt-charpage #avatar_div_div {
+    grid-area: pic;
+    margin: 0;
+    box-shadow: var(--pt-shadow-raise);
+}
+
+/* SillyTavern's avatar shape, like every picture (DESIGN.md → Avatars and pictures). */
+html.pt-charpage #avatar_div_div,
+html.pt-charpage #avatar_div_div img {
+    width: 96px !important;
+    height: 96px !important;
+    border-radius: 50% !important;
+    object-fit: cover;
+}
+
+html.pt-charpage body.square-avatars :is(#avatar_div_div, #avatar_div_div img) {
+    border-radius: 4px !important;
+}
+
+html.pt-charpage body.rounded-avatars :is(#avatar_div_div, #avatar_div_div img) {
+    border-radius: var(--pt-radius-sm) !important;
+}
+
+html.pt-charpage body.big-avatars :is(#avatar_div_div, #avatar_div_div img) {
+    height: 128px !important;
+    border-radius: var(--pt-radius-sm) !important;
+}
+
+/* A new character has no name or buttons yet: the picture alone, in the middle. */
+html.pt-charpage #avatar_div:has(> .pt-hero-name[hidden]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'pic' 'tools';
+    justify-items: center;
+}
+
+html.pt-charpage #avatar_div .pt-hero-name {
+    grid-area: name;
+    align-self: end;
+    min-width: 0;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-xl);
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+html.pt-charpage #avatar_div > #avatar_controls {
+    grid-area: tools;
+    margin-top: var(--pt-space-2);
+}
+
+/* Under the name: full-width primary Chat button, with New chat and Recent chats side by side below it. */
+html.pt-charpage .pt-card-go {
+    display: grid;
+    grid-area: go;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--pt-space-2);
+    align-self: start;
+    width: 100%;
+    margin: 0;
+}
+
+html.pt-charpage .pt-card-go-btn.pt-card-go-chat {
+    grid-column: 1 / -1;
+}
+
+/* On a phone the column beside the picture is narrow: one above the other, so neither label is cut. */
+html.pt-phone.pt-charpage .pt-card-go {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html.pt-charpage .pt-card-go[hidden] {
+    display: none;
+}
+
+html.pt-charpage .pt-card-go-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-charpage .pt-card-go-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+html.pt-charpage .pt-card-go-btn .pt-svg {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+}
+
+html.pt-charpage .pt-card-go-btn.pt-card-go-chat {
+    border-color: transparent;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}
+
+html.pt-charpage .pt-card-go-btn:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) {
+    html.pt-charpage .pt-card-go-btn:not(.pt-card-go-chat):hover {
+            background: var(--pt-surface-elevated);
+        }
+}
+
+html.pt-charpage .pt-hero-name[hidden] {
+    display: none;
+}
+
+/* SillyTavern's own small name tab is not needed while the card is open. */
+html.pt-charpage #right-nav-panel:has(#rm_ch_create_block:not([style*="none"])) #rm_PinAndTabs {
+    display: none;
+}
+
+html.pt-charpage #avatar_controls {
+    flex: none !important;
+    /* SillyTavern's height: 100% (of a header that was side by side) held the tools to the header's
+       height once they sit under the picture, and More… spilled under the Description tabs (issue #4). */
+    height: auto !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    align-self: stretch !important;
+    width: 100% !important;
+    max-width: none !important;
+    gap: 8px;
+}
+
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button {
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    width: auto;
+    height: 56px;
+    margin: 0;
+    border-radius: var(--pt-radius-sm);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight);
+    font-size: var(--pt-text-lg);
+}
+
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button[style*="none"],
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > .displayNone {
+    display: none !important;
+}
+
+html.pt-charpage .pt-btn-label {
+    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+html.pt-charpage #avatar_controls > label {
+    flex: 0 0 auto;
+    width: 100%;
+    height: auto;
+}
+
+/* The card's header (picture, name, tools, More…) never shrinks. In a page shorter than the
+   form (a computer at 1080px), the description box took the room and the header was squeezed
+   under its content, so More… slid under the Description tabs (issue #4). */
+html.pt-charpage #avatar-and-name-block {
+    flex-shrink: 0;
+}
+
+html.pt-charpage .pt-card-tabs {
+    display: flex;
+    /* Never grows: on Notes & tags no big text box takes the spare height, and the tabs did. */
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 12px 0 8px;
+}
+
+/* The tabs stay at the top while a long description scrolls, so switching never means scrolling back.
+   The page's own background behind them hides the text passing under. */
+html.pt-charpage #rm_ch_create_block .pt-card-tabs {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    box-shadow: 0 0 0 var(--pt-space-2) var(--pt-bg), var(--pt-shadow-raise);
+}
+
+html.pt-charpage .pt-card-tabs .pt-seg {
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* Only the chosen tab's section is shown, and its text box gets the room. */
+html.pt-charpage #form_create.pt-ctab-desc :is(#firstMessageWrapper, #spoiler_free_desc, #creators_note_desc_hidden, #tags_div),
+html.pt-charpage #form_create.pt-ctab-greet :is(#descriptionWrapper, #spoiler_free_desc, #creators_note_desc_hidden, #tags_div),
+html.pt-charpage #form_create.pt-ctab-notes :is(#descriptionWrapper, #firstMessageWrapper) {
+    display: none !important;
+}
+
+html.pt-charpage #form_create :is(#description_textarea, #firstmessage_textarea) {
+    min-height: 46dvh;
+    font-size: 16px;
+    line-height: 1.55;
+}
+
+/* The card's text boxes without SillyTavern's .text_pole fell back to its see-through black, grey on a
+   light theme: they take the same field look as every other box. */
+html.pt-charpage #form_create textarea:not(.text_pole) {
+    padding: var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-sm);
+    background-color: var(--pt-surface);
+    color: var(--pt-text-primary);
+}
+
+html.pt-charpage #form_create textarea:not(.text_pole):focus {
+    border-color: color-mix(in srgb, var(--pt-accent) 70%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--pt-accent) 22%, transparent);
+    outline-offset: 0;
+}
+
+html.pt-charpage #form_create.pt-ctab-notes #spoiler_free_desc .inline-drawer-content {
+    display: block !important;
+}
+
+.pt-cs-chats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 4px;
+}
+
+.pt-cs-chat {
+    display: flex;
+    width: 100%;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-cs-chat:active {
+    background: var(--pt-surface-elevated);
+}
+
+.pt-cs-chat .pt-bubble {
+    --pt-clamp: 2;
+}
+
+@media (hover: hover) {
+    .pt-cs-chat:hover {
+            background: var(--pt-surface-elevated);
+        }
+}
+
+/* SillyTavern's rows of buttons are replaced by the toolbar below; they stay in the page to do the work. */
+html.pt-charpage #rm_button_bar,
+html.pt-charpage #form_character_search_form,
+html.pt-charpage #charListGridToggle,
+html.pt-charpage #bulkEditButton {
+    display: none !important;
+}
+
+/* The name of the current character and the "list" button repeat what the page already shows. */
+html.pt-charpage #right-nav-panel:has(#rm_characters_block:not([style*="none"])) #rm_PinAndTabs,
+html.pt-charpage #right-nav-panel:has(#rm_characters_block:not([style*="none"])) #rm_button_characters {
+    display: none !important;
+}
+
+html.pt-charpage .pt-char-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 8px;
+}
+
+html.pt-charpage .pt-ctool-search {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html.pt-charpage .pt-ctool-search #character_search_bar {
+    display: block;
+    margin: 0;
+    border-radius: 999px;
+}
+
+html.pt-charpage .pt-ctool {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--pt-border);
+    border-radius: 50%;
+    background: var(--pt-surface);
+    color: var(--pt-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.pt-charpage .pt-ctool:active {
+    background: var(--pt-surface-elevated);
+    transform: scale(0.94);
+}
+
+html.pt-charpage .pt-ctool .pt-svg {
+    width: 20px;
+    height: 20px;
+}
+
+html.pt-charpage .pt-ctool-add {
+    border-color: transparent;
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+}
+
+/* SillyTavern's filter buttons and its favourites row are Pocket Tavern's Filter sheet and Favorites row now
+   (src/st/character-list.js). The buttons stay in the page, hidden, and are clicked from the sheet; a folder's
+   breadcrumb (.rm_tag_bogus_drilldown) still shows. The !important beats SillyTavern's flex. */
+html.pt-charpage #rm_characters_block .rm_tag_filter,
+html.pt-charpage #right-nav-panel #CharListButtonAndHotSwaps {
+    display: none !important;
+}
+
+html.pt-charpage .rm_tag_controls {
+    margin: 0;
+}
+
+/* Filter's count, and the button lit while something is filtered. */
+html.pt-charpage .pt-ctool-filter {
+    position: relative;
+}
+
+html.pt-charpage .pt-ctool.pt-ctool-on {
+    border-color: var(--pt-accent);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+}
+
+html.pt-charpage .pt-ctool-filter[data-count]::after {
+    content: attr(data-count);
+    position: absolute;
+    top: calc(-1 * var(--pt-space-1));
+    inset-inline-end: calc(-1 * var(--pt-space-1));
+    display: grid;
+    min-width: 20px;
+    height: 20px;
+    place-items: center;
+    padding: 0 var(--pt-space-1);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent);
+    color: var(--pt-on-accent);
+    font-size: var(--pt-text-xs);
+    font-weight: 700;
+    box-shadow: 0 0 0 2px var(--pt-bg);
+}
+
+/* While something is filtered: a chip per filter (✕ undoes it) and Clear, in one row that scrolls sideways. */
+html.pt-charpage .pt-char-filters {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    margin: 0 calc(-1 * var(--pt-space-3)) var(--pt-space-2);
+    padding: var(--pt-space-1) var(--pt-space-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.pt-charpage .pt-char-filters::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-charpage .pt-filter-chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--pt-space-2);
+    height: 36px;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid var(--pt-accent);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-accent-soft);
+    color: var(--pt-accent);
+    font: inherit;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+html.pt-charpage .pt-filter-chip--hidden {
+    border-color: var(--pt-border);
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    text-decoration: line-through;
+}
+
+html.pt-charpage .pt-filter-chip .pt-svg {
+    width: 16px;
+    height: 16px;
+}
+
+html.pt-charpage .pt-filter-clear {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 var(--pt-space-2);
+    border: 0;
+    background: none;
+    color: var(--pt-text-secondary);
+    font: inherit;
+    font-size: var(--pt-text-sm);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* One-tap quick filter pills under the Characters toolbar when no filters are active. */
+html.pt-charpage .pt-char-quick-tags {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    margin: 0 calc(-1 * var(--pt-space-3)) var(--pt-space-1);
+    padding: var(--pt-space-1) var(--pt-space-3);
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+html.pt-charpage .pt-char-quick-tags::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-charpage .pt-quick-tag {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--pt-space-1);
+    height: 32px;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface);
+    color: var(--pt-text-secondary);
+    font-family: var(--pt-font-ui);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-charpage .pt-quick-tag::after {
+    content: "";
+    position: absolute;
+    inset: -6px 0;
+}
+
+html.pt-charpage .pt-quick-tag:active {
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-primary);
+}
+
+@media (hover: hover) {
+    html.pt-charpage .pt-quick-tag:hover {
+        background: var(--pt-surface-elevated);
+        color: var(--pt-text-primary);
+    }
+}
+
+html.pt-charpage .pt-quick-tag-icon {
+    width: 14px;
+    height: 14px;
+}
+
+html.pt-charpage .pt-quick-tag-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1px solid var(--pt-border);
+}
+
+/* The top of the list (src/st/character-list.js): Favorites as picks, then "All characters" with the count.
+   It spans every column of the grid. */
+html.pt-charpage #rm_print_characters_block > .pt-char-top {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--pt-space-1);
+    min-width: 0;
+    margin: 0 0 var(--pt-space-1);
+}
+
+/* Both headings start where the cards start (a 4px optical inset), and the count sits right after its label. */
+html.pt-charpage .pt-char-top .pt-list-header {
+    margin: var(--pt-space-2) 0 0;
+    padding: 0 var(--pt-space-1);
+}
+
+/* The Favorites row stays inside the list: reaching past its edges (as the Chats page's picks do) made the
+   whole list scroll sideways, because the list is SillyTavern's scroll box. */
+html.pt-charpage .pt-char-top .pt-quick-picks {
+    gap: var(--pt-space-3);
+    margin: 0;
+    /* Room under the cards for their shadow (the row clips what reaches past it). */
+    padding: var(--pt-space-2) 0 var(--pt-space-4);
+    scroll-padding-inline: 0;
+}
+
+/* The list only ever scrolls up and down, whatever another extension or a long name puts in it. */
+html.pt-charpage #rm_print_characters_block {
+    overflow-x: hidden;
+}
+
+html.pt-charpage .pt-char-count {
+    display: flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    margin-block-start: var(--pt-space-2);
+}
+
+/* The row carries the space above, so the label and the count centre on one line. */
+html.pt-charpage .pt-char-top .pt-char-count .pt-list-header {
+    margin: 0;
+    padding-inline-end: 0;
+}
+
+html.pt-charpage .pt-char-count-n {
+    min-width: 24px;
+    padding: 0 var(--pt-space-2);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    line-height: 20px;
+}
+
+html.pt-charpage .rm_tag_filter .tag {
+    min-height: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--pt-border) !important;
+    font-size: 14px;
+}
+
+html.pt-charpage .rm_tag_controls .tags {
+    gap: 8px;
+}
+
+/* Page controls go under the list, and only when there is more than one page. */
+html.pt-charpage #rm_characters_block {
+    display: flex !important;
+    flex-direction: column;
+}
+
+html.pt-charpage #rm_characters_block[style*="none"] {
+    display: none !important;
+}
+
+html.pt-charpage #rm_print_characters_pagination {
+    order: 3;
+    justify-content: center;
+    min-height: 40px;
+    margin: 8px 0 4px;
+}
+
+html.pt-charpage #rm_characters_block.pt-one-page #rm_print_characters_pagination {
+    display: none !important;
+}
+
+html.pt-charpage #rm_print_characters_block {
+    order: 2;
+}
+
+/* -- Grid: the picture is the card, the name sits on a soft fade ---------- */
+html.pt-charpage body.charListGrid #rm_print_characters_block {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 4px 0 12px;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    position: relative;
+    display: block;
+    aspect-ratio: 2 / 3;
+    width: auto !important;
+    height: auto !important;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    overflow: hidden;
+    box-shadow: var(--pt-shadow-card), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
+
+/* On desktop a card lifts under the mouse and its picture leans in a little (transform only). */
+@media (hover: hover) {
+    html.pt-motion-full.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select):hover {
+        transform: translateY(-3px);
+    }
+
+    html.pt-motion-full.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select):hover .avatar img {
+        transform: scale(1.04);
+    }
+}
+
+html.pt-motion-full.pt-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    transition: transform var(--pt-dur-slow) var(--pt-ease);
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .avatar {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    /* Beats SillyTavern's .avatar img width/height/object-fit so every card fills 100% of its 2:3 frame without shifting. */
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover !important;
+    object-position: center;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    position: absolute;
+    inset: auto 0 0 0;
+    width: auto;
+    margin: 0;
+    padding: 28px 8px 8px;
+    background: linear-gradient(transparent, var(--pt-photo-scrim));
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .ch_name {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: left;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Favorites get a small star in the corner; the chat you are in gets an accent ring. */
+html.pt-charpage body.charListGrid #rm_print_characters_block .ch_fav_icon {
+    position: absolute;
+    top: var(--pt-space-2);
+    inset-inline-end: var(--pt-space-2);
+    z-index: 1;
+    display: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    /* SillyTavern's list layout pads and pulls this star sideways. */
+    padding: 0;
+    border-radius: var(--pt-radius-full);
+    background: rgb(0 0 0 / 0.45);
+    color: #ffd54f;
+    font-size: var(--pt-text-xs);
+    line-height: 1;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block .is_fav .ch_fav_icon,
+html.pt-charpage body.charListGrid #rm_print_characters_block .ch_fav_icon:not([style*="none"]) {
+    display: grid !important;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block > .character_select.is_fav,
+html.pt-charpage body.charListGrid #rm_print_characters_block > .character_select.is_fav .avatar {
+    outline: none;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select):active {
+    transform: scale(0.97);
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block :is(.ch_description, .tags, .ch_additional_info, .group_select_counter, .character_version, .ch_avatar_url) {
+    display: none !important;
+}
+
+/* -- List: quiet rows ----------------------------------------------------- */
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block {
+    gap: 4px;
+}
+
+/* Rows never shrink: the list is a column of fixed height, and with a minimum height set
+   the browser squeezed long rows to 64px, so their text ran into the next row. */
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    flex-shrink: 0;
+    align-items: flex-start;
+    min-height: 64px;
+    margin: 0;
+    padding: 8px 12px;
+    border: 0 !important;
+    border-radius: var(--pt-radius);
+    background: transparent;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block > :is(.character_select, .group_select):active {
+    background: var(--pt-surface);
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .avatar,
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_name {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+/* A tidy row: name, two lines of description, one line of small tags. */
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    min-width: 0;
+    gap: 4px;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    color: var(--pt-text-secondary);
+    font-size: 14px;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-height: 24px;
+    margin-top: 4px;
+    overflow: hidden;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .tags .tag {
+    margin: 0;
+    padding: 4px 8px;
+    border: 1px solid var(--pt-border);
+    border-radius: 999px;
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-secondary);
+    font-size: 12px;
+    line-height: 18px;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .avatar {
+    flex: 0 0 auto;
+    margin-top: 4px;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_fav_icon {
+    color: var(--pt-gold);
+    font-size: 14px;
+}
+
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_additional_info:empty,
+html.pt-charpage body:not(.charListGrid) #rm_print_characters_block .ch_add_placeholder {
+    display: none;
+}
+
+html.pt-charpage .rm_tag_filter .tag .tag_name {
+    font-size: 14px;
+    line-height: 1;
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block {
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+
+/* The overlay covers the whole card: name at the bottom on a fade, star in the top corner. */
+html.pt-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8px;
+    background: linear-gradient(180deg, transparent 42%, rgb(0 0 0 / 0.32) 70%, var(--pt-photo-scrim) 100%);
+}
+
+html.pt-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    inset: 0 -1px -1px 0;
+    max-width: none;
+}
+
+/* Eight card tools: two even rows of four. */
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button {
+    height: 58px;
+    padding: 0 4px;
+}
+
+html.pt-charpage .pt-btn-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+}
+
+/* Delete: last in its group and quiet. Only its icon and label are red; the fill
+   belongs to the confirm that follows. */
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > #delete_button {
+    order: 99;
+    /* SillyTavern fills it red with !important. */
+    border-color: var(--pt-border) !important;
+    background-color: var(--pt-surface) !important;
+    color: var(--pt-danger) !important;
+}
+
+/* Lore and Chat lore look like every other tile. A linked lorebook gets a small
+   dot, so the information SillyTavern showed in green is not lost. */
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > :is(#world_button, .chat_lorebook_button) {
+    position: relative;
+    /* SillyTavern colours a linked one green with !important. */
+    color: var(--pt-text-primary) !important;
+}
+
+html.pt-charpage #avatar_controls .form_create_bottom_buttons_block > :is(#world_button, .chat_lorebook_button).world_set::after {
+    content: '';
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--pt-accent);
+}
+
+/* ==========================================================================
+   Characters list, take two: one clean row of controls and picture cards
+   ========================================================================== */
+
+.pt-char-toolbar {
+    display: none;
+}
+
+/* SillyTavern colors its filter buttons with fixed see-through colors and dims
+   them, which is muddy on light themes and dull on dark ones. Use the theme's
+   own colors: plain when off, the accent when on, red when excluded. */
+html.pt-touch .rm_tag_filter .tag.actionable {
+    background-color: var(--pt-surface) !important;
+    border-color: var(--pt-border) !important;
+    color: var(--pt-text-primary) !important;
+    opacity: 1;
+    filter: none;
+}
+
+html.pt-touch .rm_tag_filter .tag.actionable.selected {
+    background-color: var(--pt-accent-soft) !important;
+    border-color: var(--pt-accent) !important;
+    color: var(--pt-accent) !important;
+}
+
+html.pt-touch .rm_tag_filter .tag.actionable.excluded {
+    background-color: rgba(220, 60, 60, 0.14) !important;
+    border-color: #d94848 !important;
+    color: #d94848 !important;
+}
+
+/* Your own tags keep their colors but are no longer darkened. */
+html.pt-touch .rm_tag_filter .tag:not(.actionable) {
+    opacity: 0.8;
+    filter: none;
+}
+
+html.pt-touch .rm_tag_filter .tag:not(.actionable).selected {
+    opacity: 1;
+}
+
+/* Issues #10 and #11: SillyTavern's panel lock means nothing in Pocket Tavern (one page at a time), and the
+   editor's own "back to the list" button repeats Back and the Characters tab. Both are still clicked by
+   Pocket Tavern itself where needed. The !important beats SillyTavern's display rules. */
+html.pt-on #rm_button_panel_pin_div,
+html.pt-on #right-nav-panel #rm_button_characters {
+    display: none !important;
+}
+
+/* The Filter sheet (src/st/character-list.js): a tag's own colour as a dot, a one-line hint, and an active
+   filter's value in the accent. */
+.pt-filter-hint {
+    margin: 0 var(--pt-space-1) var(--pt-space-3);
+    color: var(--pt-text-secondary);
+    font-size: var(--pt-text-sm);
+}
+
+.pt-filter-dot {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin: 0 var(--pt-space-1);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+}
+
+.pt-list-row.pt-filter-on .pt-list-row-value {
+    color: var(--pt-accent);
+    font-weight: 600;
+}
+
+.pt-list-row[data-pt-filter='EXCLUDED'] .pt-list-row-value {
+    color: var(--pt-danger);
+}
+
+/* Sort and view: the current choice reads as chosen. */
+.pt-list-row.pt-choice-on .pt-list-row-title {
+    color: var(--pt-accent);
+    font-weight: 600;
+}
+
+/* SillyTavern's "N characters hidden" note: a quiet line under the results, across the whole grid, not a card. */
+html.pt-charpage #rm_print_characters_block > .hidden_block {
+    grid-column: 1 / -1;
+    order: 1;
+    width: auto;
+    height: auto;
+    margin: var(--pt-space-2) var(--pt-space-1);
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--pt-text-secondary);
+    text-align: center;
+}
+
+html.pt-charpage #rm_print_characters_block > .hidden_block small {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--pt-space-2);
+    font-size: var(--pt-text-sm);
+}
+
+html.pt-charpage #rm_print_characters_block > .hidden_block p {
+    margin: 0;
+}

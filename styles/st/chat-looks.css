@@ -1,0 +1,78 @@
+/* The chat's Bubbles and Flat looks.
+   Its place in style.css matters: the files from the 2.x stylesheet keep its order. */
+
+/* ==========================================================================
+   Chat look: bubbles and flat
+   ========================================================================== */
+
+html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    max-width: 92%;
+    border-radius: var(--pt-radius);
+}
+
+html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+    align-self: flex-end;
+    max-width: 84%;
+    margin-left: auto;
+    border-color: color-mix(in srgb, var(--pt-accent) 30%, var(--pt-border)) !important;
+    border-bottom-right-radius: 6px;
+    /* Respect the active theme's user message tint (issue #33); !important beats SillyTavern & Moonlit Echoes. */
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
+}
+
+html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes:not([is_user="true"]) {
+    align-self: flex-start;
+    border-bottom-left-radius: 6px;
+}
+
+html.pt-chat[data-pt-look="bubbles"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
+    display: none;
+}
+
+html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    max-width: none;
+    margin-bottom: 0;
+    border: 0 !important;
+    border-bottom: 1px solid var(--pt-border) !important;
+    border-radius: 0;
+    /* Keep the active theme's AI/user message colours instead of forcing transparent (issue #33). */
+    background: var(--pt-card-bot) !important;
+    background-color: var(--pt-card-bot) !important;
+    box-shadow: none !important;
+}
+
+html.pt-chat[data-pt-look="flat"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
+}
+
+/* Editorial (Novel) look: book-column reading measure, quiet hairlines, accent bar on your turns. */
+html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 16px 16px;
+    border: 0 !important;
+    border-bottom: 1px solid color-mix(in srgb, var(--pt-border) 70%, transparent) !important;
+    border-radius: 0;
+    /* Respect theme card tints in Editorial look too (issue #33). */
+    background: var(--pt-card-bot) !important;
+    background-color: var(--pt-card-bot) !important;
+    box-shadow: none !important;
+}
+
+html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .mes_text {
+    line-height: 1.72;
+}
+
+html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes .name_text {
+    letter-spacing: 0.02em;
+    color: var(--pt-text-secondary);
+}
+
+html.pt-chat[data-pt-look="editorial"] body:not(.bubblechat):not(.documentstyle, .echostyle, .whisperstyle, .hushstyle, .ripplestyle, .tidestyle) #chat .mes[is_user="true"] {
+    border-inline-start: 2px solid color-mix(in srgb, var(--pt-accent) 65%, transparent) !important;
+    background: var(--pt-card-user) !important;
+    background-color: var(--pt-card-user) !important;
+}
