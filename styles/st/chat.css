@@ -1,0 +1,60 @@
+/* SillyTavern's chat area (DESIGN.md → SillyTavern's own screens). */
+
+/* No chat open: SillyTavern still draws its start screen in #chat (its buttons pin, rename and delete
+   for the Chats page), but Pocket Tavern's Chats page is what you see. Two ids and !important beat the
+   legacy message cards' long `#chat .mes { display: grid !important }` (the start screen's assistant
+   messages are .mes). */
+html.pt-no-chat #sheld #chat > * {
+    display: none !important;
+}
+
+/* Start-up with no chat open: SillyTavern reopens its locked Characters panel and Pocket Tavern closes it
+   again (src/shell/chats-home.js → endStartWindow); it stays invisible meanwhile so it never flashes.
+   !important beats SillyTavern's own drawer styles while it slides. */
+html.pt-starting.pt-no-chat.pt-desktop #right-nav-panel {
+    visibility: hidden !important;
+}
+
+/* A message's ✎ and ⋯ (DESIGN.md → The chat → Messages): with a mouse they stay quiet until the message
+   is hovered or has focus, so a long chat reads as text, not as rows of buttons. Touch screens always
+   show them. :hover is never put inside :not(): SillyTavern copies every :hover rule into a :focus-visible
+   twin (dynamic-styles.js), which inside :not() would match exactly when the message is hovered.
+   .mes_buttons and :not(.pt-editing) outrank the legacy rule that sets them to full opacity. */
+@media (hover: hover) and (pointer: fine) {
+    html.pt-chat:not(.pt-editing) #chat .mes .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
+        opacity: 0.3;
+        transition: opacity var(--pt-dur-fast) var(--pt-ease);
+    }
+
+    html.pt-chat:not(.pt-editing) #chat .mes:is(:hover, :focus-within) .mes_buttons :is(.extraMesButtonsHint, .mes_edit) {
+        opacity: 1;
+    }
+}
+
+/* Code blocks scroll sideways inside themselves instead of wrapping (DESIGN.md → Messages), so code keeps
+   its shape. SillyTavern's own code style wraps it. */
+html.pt-chat #chat .mes .mes_text pre code {
+    white-space: pre;
+}
+
+/* The thinking box opens from anywhere on its title row: SillyTavern only opens it when the tap lands on
+   .mes_reasoning_header, so the header fills the row (its buttons stay at the end). */
+html.pt-chat #chat .mes .mes_reasoning_summary .mes_reasoning_header_block,
+html.pt-chat #chat .mes .mes_reasoning_summary .mes_reasoning_header {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* A SillyTavern theme's "no text shadows" never reaches a Pocket Tavern theme: its own shadow (only over a chat
+   background) stays. The !important beats SillyTavern's body.noShadows * rule. */
+html.pt-on.pt-themed body.noShadows #chat .mes :is(.mes_text, .mes_text *, .name_text) {
+    text-shadow: 0 0 calc(var(--shadowWidth) * 1px) var(--SmartThemeShadowColor) !important;
+}
+
+/* SillyTavern sets overflow-x: hidden on the message buttons, which makes the browser scroll them
+   vertically: the 40px buttons are taller than their row, so a scrollbar showed beside ✎. clip keeps the
+   sideways clipping without making a scroll box (older Safari keeps visible). */
+html.pt-on #chat .mes .mes_buttons {
+    overflow: visible;
+    overflow-x: clip;
+}
