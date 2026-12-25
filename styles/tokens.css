@@ -1,0 +1,114 @@
+/* Pocket Tavern's design tokens (DESIGN.md → Tokens): the only place raw colours, sizes, durations
+   and layers are written. With "Your theme" the colours come from SillyTavern's own; a Pocket Tavern
+   theme sets them in src/themes/themes.js. */
+
+:root {
+    --pt-text-primary: var(--SmartThemeBodyColor, #eceef2);
+    --pt-text-secondary: color-mix(in srgb, var(--pt-text-primary) 64%, transparent);
+    --pt-text-muted: color-mix(in srgb, var(--pt-text-primary) 46%, transparent);
+    --pt-bg: color-mix(in srgb, var(--SmartThemeBlurTintColor, #0e0f12) 92%, #0b0b0b);
+    --pt-surface: color-mix(in srgb, var(--pt-text-primary) 7%, var(--pt-bg));
+    --pt-surface-elevated: color-mix(in srgb, var(--pt-text-primary) 11%, var(--pt-bg));
+    /* Lines (DESIGN.md → Elevation): --pt-line is the theme's line colour. Outlines of bars, cards, groups, fields
+       and buttons use --pt-border, which is the line only with Customize → Edges → Lines; with Shadows (the default)
+       it is transparent and the 1px stays, so nothing moves. --pt-divider separates rows inside one surface. */
+    --pt-line: color-mix(in srgb, var(--pt-text-primary) 14%, transparent);
+    --pt-border: var(--pt-line);
+    --pt-divider: color-mix(in srgb, var(--pt-line) 60%, transparent);
+    --pt-accent: var(--SmartThemeQuoteColor, #5b8def);
+    --pt-accent-soft: color-mix(in srgb, var(--pt-accent) 16%, transparent);
+    --pt-on-accent: #fff;
+    /* Semantic status colors. Pocket Tavern themes override these with contrast-checked values in themes.js. */
+    --pt-danger: color-mix(in srgb, #e55353 78%, var(--pt-text-primary));
+    --pt-warn: color-mix(in srgb, #d98218 78%, var(--pt-text-primary));
+    --pt-ok: color-mix(in srgb, #2ea063 78%, var(--pt-text-primary));
+    --pt-info: color-mix(in srgb, #2e84d6 78%, var(--pt-text-primary));
+    --pt-gold: color-mix(in srgb, #c99200 78%, var(--pt-text-primary));
+    /* Message cards: the only see-through surfaces (over a chat background).
+       With "Your theme" they inherit SillyTavern's own User/AI Message colours (issue #33). */
+    --pt-card-user: var(--SmartThemeUserMesBlurTintColor, color-mix(in srgb, var(--pt-accent) 9%, transparent));
+    --pt-card-bot: var(--SmartThemeBotMesBlurTintColor, color-mix(in srgb, var(--pt-text-primary) 5%, transparent));
+    --pt-backdrop: var(--pt-bg);
+    /* Text on a filled danger button: the canvas colour, which every theme keeps 4.5:1 from danger. */
+    --pt-on-danger: var(--pt-bg);
+    /* The initial on an avatar without a picture (its colour comes from the name, at 32% lightness). */
+    --pt-on-avatar: #fff;
+    /* Behind sheets and dialogs, and the one shadow, for floating layers only. Light themes set lighter ones. */
+    --pt-scrim: rgb(0 0 0 / 0.4);
+    /* The neutral scrim under a name drawn on a picture (character cards, Favorites); the same in every theme. */
+    --pt-photo-scrim: rgb(0 0 0 / 0.8);
+    --pt-shadow-float: 0 2px 6px rgb(0 0 0 / 0.28), 0 18px 44px -10px rgb(0 0 0 / 0.6);
+    /* Elevation (DESIGN.md → Elevation): cards and groups lift softly; buttons a little more; bars cast a shadow
+       over what scrolls under them. --pt-highlight is a faint light along a raised surface's top edge. */
+    --pt-shadow-card: 0 0 0 1px rgb(255 255 255 / 0.035), 0 1px 2px rgb(0 0 0 / 0.32), 0 12px 28px -14px rgb(0 0 0 / 0.65);
+    --pt-shadow-raise: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 18px -10px rgb(0 0 0 / 0.6);
+    --pt-shadow-bar: 0 10px 28px -18px rgb(0 0 0 / 0.75);
+    --pt-shadow-bar-up: 0 -10px 28px -18px rgb(0 0 0 / 0.75);
+    --pt-shadow-bar-side: 10px 0 28px -20px rgb(0 0 0 / 0.7);
+    --pt-highlight: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    /* A field is a shallow well: a shade between the page and a card, so it shows on both, and a soft inner
+       shadow along its top edge. */
+    --pt-field: color-mix(in srgb, var(--pt-text-primary) 4%, var(--pt-bg));
+    --pt-shadow-field: inset 0 1px 3px rgb(0 0 0 / 0.35);
+    /* Soft accent glow for primary actions, active navigation and focused controls. */
+    --pt-glow: 0 0 18px -4px color-mix(in srgb, var(--pt-accent) 44%, transparent), 0 0 0 1px color-mix(in srgb, var(--pt-accent) 22%, transparent);
+    --pt-glow-soft: 0 0 14px -4px color-mix(in srgb, var(--pt-accent) 28%, transparent);
+    /* The interface font; messages may use SillyTavern's (Appearance → Reading font). */
+    --pt-font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    /* Type scale (DESIGN.md, section 2): every font size is one of these. */
+    --pt-text-xs: 12px;
+    --pt-text-sm: 14px;
+    --pt-text-body: 15px;
+    --pt-text-md: 16px;
+    --pt-text-lg: 20px;
+    --pt-text-xl: 24px;
+    /* Message text: 15px on phones, 16px on the desktop layout; the Chat text size and
+       SillyTavern's Font scale multiply it. */
+    --pt-text-chat: 15px;
+    /* Radii: 10px controls, 14px containers; round things stay round. */
+    --pt-radius-sm: 10px;
+    --pt-radius: 14px;
+    --pt-radius-full: 999px;
+    --pt-space-1: 4px;
+    --pt-space-2: 8px;
+    --pt-space-3: 12px;
+    --pt-space-4: 16px;
+    --pt-space-5: 20px;
+    --pt-space-6: 24px;
+    --pt-space-8: 32px;
+    --pt-ease: cubic-bezier(0.2, 0, 0, 1);
+    --pt-dur-fast: 150ms;
+    --pt-dur: 220ms;
+    --pt-dur-slow: 240ms;
+    /* Layers, lowest first (DESIGN.md, section 2). SillyTavern's own popups and toasts
+       open in the browser top layer (<dialog>) above all of these. */
+    --pt-z-chat: 30;
+    --pt-z-page: 3005;
+    --pt-z-panel: 3050;
+    --pt-z-finder: 3150;
+    --pt-z-edge: 3250;
+    --pt-z-editor: 3300;
+    --pt-z-drag: 3500;
+    --pt-z-bars: 4010;
+    --pt-z-banner: 4030;
+    --pt-z-overlay: 5000;
+
+    --pt-tap: 48px;
+    --pt-safe-top: env(safe-area-inset-top, 0px);
+    --pt-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --pt-safe-left: env(safe-area-inset-left, 0px);
+    --pt-safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* The canvas is always opaque, even when SillyTavern's panel tint is see-through:
+   bars, pages, sheets, dialogs and the composer are solid (DESIGN.md, section 7). */
+@supports (color: rgb(from red r g b)) {
+    :root {
+        --pt-bg: rgb(from var(--SmartThemeBlurTintColor, #0e0f12) r g b / 1);
+    }
+}
+
+/* Edges → Shadows (the default): no outlines; surfaces stand apart by their fill, shadow and top highlight. */
+html.pt-on:not(.pt-edges-lines) {
+    --pt-border: transparent;
+}

@@ -1,0 +1,145 @@
+/* Quick Replies as a single horizontally scrollable row of chips (DESIGN.md → Message box).
+   Its place in style.css matters: the files from the 2.x stylesheet keep its order. */
+
+/* ==========================================================================
+   Quick Replies as one scrollable row of chips
+   ========================================================================== */
+
+/* One slim row that scrolls sideways instead of stacking multiple rows inside the message box.
+   Each chip is 32px tall in a 44px tap row, and its tap area fills the row. */
+html.pt-chat #qr--bar {
+    display: flex !important;
+    flex: 1 1 100%;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    justify-content: flex-start !important;
+    gap: var(--pt-space-1);
+    min-width: 0;
+    margin: 0;
+    padding: 0 var(--pt-space-2);
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 0;
+    background: transparent;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+html.pt-chat #qr--bar::-webkit-scrollbar {
+    display: none;
+}
+
+html.pt-chat #qr--bar .qr--buttons {
+    display: flex !important;
+    flex: 0 0 auto;
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: var(--pt-space-1);
+    width: auto !important;
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    overflow: visible;
+}
+
+html.pt-chat #qr--bar .qr--button {
+    position: relative;
+    flex: 0 0 auto;
+    justify-content: center;
+    box-sizing: border-box;
+    min-width: 44px;
+    height: 32px;
+    min-height: 32px;
+    /* Off the 4px scale on purpose: (44px tap row - 32px chip) / 2. */
+    margin: 6px 0;
+    padding: 0 var(--pt-space-3);
+    border: 1px solid var(--pt-border);
+    border-radius: 999px;
+    background: var(--pt-surface-elevated);
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-sm);
+    font-weight: 500;
+    line-height: 30px;
+    white-space: nowrap;
+    transition: background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+html.pt-chat #qr--bar .qr--button::after {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+}
+
+html.pt-chat #qr--bar .qr--button:active {
+    background: color-mix(in srgb, var(--pt-accent) 14%, var(--pt-surface-elevated));
+    border-color: color-mix(in srgb, var(--pt-accent) 40%, var(--pt-border));
+}
+
+@media (hover: hover) {
+    html.pt-chat #qr--bar .qr--button:hover {
+        background: color-mix(in srgb, var(--pt-text-primary) 10%, var(--pt-surface-elevated));
+    }
+}
+
+html.pt-chat.pt-compact #qr--bar .qr--button {
+    padding: 0 var(--pt-space-2);
+}
+
+/* ==========================================================================
+   Quick Reply's set editor (Extensions → Quick Reply; src/st/toolbars.js): "Edit Quick Replies" on its own
+   line, the set picker across the width, then New set and ⋯ in place of SillyTavern's six icons. The icons
+   are hidden by `.pt-tb-managed > .menu_button` (styles/st/ai.css).
+   ========================================================================== */
+
+html.pt-touch #qr--editor > .qr--head:has(+ .pt-tb) {
+    flex-wrap: wrap;
+    gap: var(--pt-space-2);
+}
+
+html.pt-touch #qr--editor > .qr--head:has(+ .pt-tb) > .qr--title {
+    flex: 1 1 100%;
+}
+
+html.pt-touch #qr--editor > .qr--head > .qr--actions.pt-tb-managed {
+    flex: 1 1 100%;
+    min-width: 0;
+}
+
+html.pt-touch #qr--editor > .qr--head > .qr--actions.pt-tb-managed > #qr--set {
+    flex: 1 1 auto;
+    width: 100%;
+    min-height: 44px;
+    margin: 0;
+}
+
+/* Each quick reply in the set editor, on a phone: ☰, its label and ⋯ on top, the message across the width, then
+   its actions in one row (side by side, the label shrank to one letter and the message to a sliver). The
+   selector repeats Quick Reply's own (two ids) so this later, phone-only rule wins without !important. */
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content {
+    flex-wrap: wrap;
+    align-items: center;
+    padding: var(--pt-space-2) 0;
+    border-bottom: 1px solid var(--pt-divider);
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(2) {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(2) .qr--set-itemLabel {
+    flex: 1 1 auto;
+    min-height: 44px;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(4) {
+    flex: 1 1 100%;
+    min-height: 88px;
+}
+
+html.pt-phone #qr--settings #qr--set-qrList .qr--set-qrListContents > .qr--set-item .qr--content > :nth-child(5) {
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: var(--pt-space-2);
+}
