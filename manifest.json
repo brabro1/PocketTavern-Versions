@@ -1,0 +1,15 @@
+{
+    "display_name": "Pocket Tavern 3.2.1",
+    "loading_order": 50,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "brabro1",
+    "version": "3.2.1",
+    "homePage": "https://github.com/brabro1/SillyTavern-PocketTavern",
+    "auto_update": false,
+    "hooks": {
+        "update": "onPocketTavernUpdate"
+    }
+}
