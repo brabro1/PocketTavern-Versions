@@ -1,0 +1,6275 @@
+/* ==========================================================================
+   Mobile UI for SillyTavern
+   Everything that changes the stock interface is scoped to html.stmui-on and
+   its feature classes:
+     .stmui-shell  app bar, tab bar, full-screen pages
+     .stmui-chat   chat cards and the rounded message box
+     .stmui-touch  touch sizing for panels, menus and popups
+   Colors come from SillyTavern's own --SmartTheme* variables, so every theme
+   keeps working.
+   ========================================================================== */
+
+:root {
+    --stmui-accent: var(--SmartThemeQuoteColor, #e18a24);
+    --stmui-text: var(--SmartThemeBodyColor, #dcdcd2);
+    --stmui-muted: color-mix(in srgb, var(--stmui-text) 62%, transparent);
+    --stmui-faint: color-mix(in srgb, var(--stmui-text) 40%, transparent);
+    --stmui-surface: var(--SmartThemeBlurTintColor, #171717);
+    --stmui-solid: color-mix(in srgb, var(--stmui-surface) 92%, #0b0b0b);
+    --stmui-raised: color-mix(in srgb, var(--stmui-text) 7%, var(--stmui-surface));
+    --stmui-raised-2: color-mix(in srgb, var(--stmui-text) 11%, var(--stmui-surface));
+    --stmui-line: color-mix(in srgb, var(--stmui-text) 14%, transparent);
+    --stmui-accent-soft: color-mix(in srgb, var(--stmui-accent) 16%, transparent);
+    --stmui-on-accent: #fff;
+    --stmui-tap: 48px;
+    --stmui-radius: 16px;
+    --stmui-radius-sm: 12px;
+    --stmui-safe-top: env(safe-area-inset-top, 0px);
+    --stmui-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --stmui-safe-left: env(safe-area-inset-left, 0px);
+    --stmui-safe-right: env(safe-area-inset-right, 0px);
+    --stmui-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    /* iOS-style sheet curve and a gentle overshoot for small things that pop. */
+    --stmui-ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+    --stmui-ease-pop: cubic-bezier(0.34, 1.4, 0.5, 1);
+    --stmui-user-tint: color-mix(in srgb, var(--stmui-accent) 9%, transparent);
+    --stmui-bot-tint: color-mix(in srgb, var(--stmui-text) 5%, transparent);
+}
+
+.stmui-svg {
+    display: block;
+    flex: 0 0 auto;
+    width: 1em;
+    height: 1em;
+}
+
+/* Pages, menus and popups need an opaque surface even when the theme's tint is translucent. */
+@supports (color: rgb(from red r g b)) {
+    :root {
+        --stmui-solid: rgb(from var(--stmui-surface) r g b);
+    }
+}
+
+/* ---- Settings panel (visible on every device) --------------------------- */
+
+.stmui-settings .stmui-status-line {
+    margin: 6px 0 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--stmui-raised);
+    font-size: 0.9em;
+}
+
+.stmui-settings .stmui-status-line.stmui-status-active {
+    border-left: 3px solid var(--stmui-accent);
+}
+
+.stmui-settings .stmui-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 6px 0;
+}
+
+.stmui-settings .stmui-field-label {
+    font-size: 0.9em;
+    opacity: 0.8;
+}
+
+.stmui-settings .stmui-note {
+    display: block;
+    margin: 4px 0 8px;
+    opacity: 0.7;
+}
+
+.stmui-settings .stmui-check {
+    align-items: flex-start;
+    margin: 8px 0;
+}
+
+.stmui-settings .stmui-check input {
+    margin-top: 2px;
+}
+
+.stmui-settings .stmui-check-text {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+.stmui-settings .stmui-check-hint {
+    opacity: 0.65;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+/* ---- Lorebook picker (inline control that replaces a native <select>) ---- */
+
+.stmui-native-hidden,
+.stmui-native-hidden + .select2-container {
+    display: none !important;
+}
+
+.stmui-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.stmui-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.stmui-chips-empty {
+    padding: 4px 2px;
+    color: var(--stmui-muted);
+    font-style: italic;
+}
+
+.stmui-chip {
+    display: inline-flex;
+    align-items: stretch;
+    max-width: 100%;
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--stmui-accent) 55%, transparent);
+    border-radius: 999px;
+    background: var(--stmui-accent-soft);
+    color: var(--stmui-text);
+    overflow: hidden;
+}
+
+.stmui-chip-text {
+    min-width: 0;
+    padding: 8px 4px 8px 14px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.stmui-chip-x {
+    flex: 0 0 auto;
+    width: 40px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    opacity: 0.8;
+}
+
+.stmui-chip-x:active {
+    background: color-mix(in srgb, var(--stmui-accent) 35%, transparent);
+}
+
+.stmui-chip-more {
+    padding: 8px 14px;
+    border-style: dashed;
+    font: inherit;
+    cursor: pointer;
+}
+
+.stmui-open,
+.stmui-clear {
+    min-height: var(--stmui-tap);
+}
+
+.stmui-open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.stmui-open .stmui-count {
+    margin-left: auto;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-text) 14%, transparent);
+    font-size: 0.85em;
+    font-variant-numeric: tabular-nums;
+}
+
+.stmui-open .stmui-open-label {
+    margin-right: auto;
+}
+
+.stmui-picker-single {
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.stmui-single {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    min-height: var(--stmui-tap);
+    margin: 0;
+    padding: 8px 14px;
+    text-align: left;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.stmui-single-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.stmui-single-empty .stmui-single-label {
+    color: var(--stmui-muted);
+}
+
+.stmui-chevron {
+    flex: 0 0 auto;
+    opacity: 0.7;
+    font-size: 0.8em;
+}
+
+.stmui-clear {
+    flex: 0 0 var(--stmui-tap);
+    padding: 0;
+    margin: 0;
+}
+
+/* ---- Bottom sheet -------------------------------------------------------- */
+
+dialog.stmui-sheet {
+    position: fixed;
+    inset: var(--stmui-vv-top, 0px) 0 auto 0;
+    width: 100%;
+    max-width: none;
+    height: var(--stmui-vv-height, 100dvh);
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--stmui-text);
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+dialog.stmui-sheet:not([open]) {
+    display: none;
+}
+
+dialog.stmui-sheet::backdrop {
+    background: rgba(0, 0, 0, 0);
+    transition: background 0.2s ease;
+}
+
+dialog.stmui-sheet.stmui-sheet-open::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+}
+
+.stmui-panel {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 640px;
+    max-height: min(88%, 760px);
+    min-height: 0;
+    padding-bottom: var(--stmui-safe-bottom);
+    padding-left: var(--stmui-safe-left);
+    padding-right: var(--stmui-safe-right);
+    border: 1px solid var(--stmui-line);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: linear-gradient(var(--stmui-surface), var(--stmui-surface)), #101010;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+    outline: none;
+    transform: translateY(40px);
+    opacity: 0;
+    transition: transform 0.24s var(--stmui-ease), opacity 0.2s ease;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+}
+
+.stmui-sheet-open .stmui-panel {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.stmui-head {
+    flex: 0 0 auto;
+    padding: 6px 16px 4px;
+    touch-action: none;
+}
+
+.stmui-grab {
+    width: 40px;
+    height: 5px;
+    margin: 2px auto 10px;
+    border-radius: 3px;
+    background: var(--stmui-faint);
+}
+
+.stmui-head-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.stmui-head-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.stmui-title {
+    margin: 0;
+    font-size: 1.2em;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.stmui-subtitle {
+    margin: 2px 0 0;
+    color: var(--stmui-muted);
+    font-size: 0.85em;
+    line-height: 1.3;
+}
+
+.stmui-subtitle:empty {
+    display: none;
+}
+
+.stmui-done {
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 84px;
+    margin: 0;
+    padding: 0 18px;
+    border-color: var(--stmui-accent);
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.stmui-search {
+    position: relative;
+    flex: 0 0 auto;
+    margin: 8px 16px 4px;
+}
+
+.stmui-search-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--stmui-muted);
+    pointer-events: none;
+}
+
+input[type='search'].stmui-search-input {
+    width: 100%;
+    min-height: 46px;
+    margin: 0;
+    padding: 8px 46px 8px 40px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 14px;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font-size: 16px;
+    box-sizing: border-box;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+input[type='search'].stmui-search-input::placeholder {
+    color: var(--stmui-muted);
+    opacity: 1;
+}
+
+input[type='search'].stmui-search-input:focus {
+    outline: 2px solid color-mix(in srgb, var(--stmui-accent) 70%, transparent);
+    outline-offset: 0;
+}
+
+input[type='search'].stmui-search-input::-webkit-search-cancel-button {
+    display: none;
+}
+
+.stmui-search-clear {
+    position: absolute;
+    right: 2px;
+    top: 50%;
+    width: 44px;
+    height: 44px;
+    transform: translateY(-50%);
+    border: 0;
+    background: transparent;
+    color: var(--stmui-muted);
+    cursor: pointer;
+}
+
+.stmui-search-clear[hidden] {
+    display: none;
+}
+
+.stmui-controls {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.stmui-tools {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 6px 16px 2px;
+}
+
+.stmui-tools:empty {
+    display: none;
+}
+
+.stmui-segmented {
+    display: inline-flex;
+    flex: 1 1 auto;
+    padding: 3px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 14px;
+    background: var(--stmui-raised);
+}
+
+.stmui-seg {
+    flex: 1 1 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--stmui-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.stmui-seg-on {
+    background: color-mix(in srgb, var(--stmui-accent) 22%, var(--stmui-surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stmui-accent) 60%, transparent);
+    font-weight: 600;
+}
+
+.stmui-seg-count {
+    min-width: 1.6em;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-text) 14%, transparent);
+    font-size: 0.8em;
+    font-variant-numeric: tabular-nums;
+}
+
+.stmui-clear-all {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    margin: 0;
+    padding: 0 14px;
+}
+
+.stmui-clear-all[disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.stmui-list {
+    flex: 1 1 auto;
+    min-height: 120px;
+    margin: 6px 0 0;
+    padding: 4px 10px 8px;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+}
+
+.stmui-row {
+    display: flex;
+    align-items: stretch;
+    margin: 2px 0;
+    border-radius: 14px;
+    transition: background 0.12s ease;
+}
+
+.stmui-row-btn {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 8px 10px 8px 12px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stmui-row-btn:active {
+    background: color-mix(in srgb, var(--stmui-text) 10%, transparent);
+}
+
+.stmui-row-on {
+    background: var(--stmui-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--stmui-accent) 45%, transparent);
+}
+
+.stmui-row-flash {
+    background: color-mix(in srgb, var(--stmui-accent) 30%, transparent);
+}
+
+.stmui-mark {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 2px solid color-mix(in srgb, var(--stmui-text) 40%, transparent);
+    border-radius: 8px;
+    color: transparent;
+    font-size: 13px;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+#stmui-sheet [aria-multiselectable='false'] .stmui-mark {
+    border-radius: 50%;
+}
+
+#stmui-sheet [aria-multiselectable='false'] .stmui-mark i {
+    font-size: 9px;
+}
+
+.stmui-row-on .stmui-mark {
+    border-color: var(--stmui-accent);
+    background: var(--stmui-accent);
+    color: var(--stmui-surface);
+}
+
+.stmui-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.stmui-name {
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.stmui-name-none {
+    color: var(--stmui-muted);
+    font-style: italic;
+}
+
+.stmui-name mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--stmui-accent) 45%, transparent);
+    color: inherit;
+}
+
+.stmui-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.stmui-badge {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-text) 14%, transparent);
+    color: var(--stmui-muted);
+    font-size: 0.72em;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.stmui-edit {
+    flex: 0 0 52px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--stmui-muted);
+    cursor: pointer;
+}
+
+.stmui-edit:active {
+    background: color-mix(in srgb, var(--stmui-text) 12%, transparent);
+}
+
+.stmui-empty {
+    padding: 28px 16px;
+    color: var(--stmui-muted);
+    text-align: center;
+}
+
+.stmui-foot {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    padding: 8px 18px 10px;
+    border-top: 1px solid var(--stmui-line);
+    font-size: 0.85em;
+}
+
+.stmui-foot p {
+    margin: 0;
+}
+
+.stmui-status {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.stmui-hint {
+    color: var(--stmui-muted);
+}
+
+/* Long lists keep one stable height so the search field does not jump while filtering. */
+.stmui-panel-fixed {
+    height: min(88%, 760px);
+}
+
+/* ---- "More" menu sheet ---------------------------------------------------- */
+
+.stmui-menu-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 6px 14px 14px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.stmui-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.stmui-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 6px;
+    min-width: 0;
+    min-height: 108px;
+    padding: 14px 6px 10px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 18px;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+    transition: transform 0.12s ease, background 0.12s ease;
+}
+
+.stmui-tile:active {
+    transform: scale(0.96);
+    background: var(--stmui-raised-2);
+}
+
+.stmui-tile-on {
+    border-color: color-mix(in srgb, var(--stmui-accent) 60%, transparent);
+    background: var(--stmui-accent-soft);
+}
+
+.stmui-tile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--stmui-accent-soft);
+    color: var(--stmui-accent);
+    font-size: 20px;
+}
+
+.stmui-tile-label {
+    max-width: 100%;
+    font-weight: 600;
+    font-size: 0.92em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.stmui-tile-note {
+    max-width: 100%;
+    color: var(--stmui-muted);
+    font-size: 0.72em;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.stmui-tile-warn .stmui-tile-note {
+    color: #e57373;
+}
+
+.stmui-menu-list {
+    display: flex;
+    flex-direction: column;
+    margin-top: 14px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 18px;
+    background: var(--stmui-raised);
+    overflow: hidden;
+}
+
+.stmui-menu-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 54px;
+    padding: 0 16px;
+    border: 0;
+    border-bottom: 1px solid var(--stmui-line);
+    background: transparent;
+    color: var(--stmui-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stmui-menu-row:last-child {
+    border-bottom: 0;
+}
+
+.stmui-menu-row:active {
+    background: var(--stmui-raised-2);
+}
+
+.stmui-menu-row[disabled] {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.stmui-menu-row.stmui-menu-row-info {
+    cursor: default;
+}
+
+.stmui-menu-row.stmui-menu-row-info:active {
+    background: transparent;
+}
+
+.stmui-menu-row span {
+    flex: 1 1 auto;
+}
+
+.stmui-menu-row-icon {
+    width: 22px;
+    color: var(--stmui-accent);
+    text-align: center;
+}
+
+.stmui-menu-row-go {
+    color: var(--stmui-faint);
+    font-size: 0.8em;
+}
+
+/* ---- Sheet: landscape and keyboard-open (compact) ------------------------ */
+
+@media (orientation: landscape) and (max-height: 520px) {
+    .stmui-panel {
+        max-height: 100%;
+        max-width: 560px;
+        border-radius: 18px 18px 0 0;
+    }
+
+    .stmui-grab {
+        display: none;
+    }
+
+    .stmui-head {
+        padding-top: 10px;
+    }
+
+    .stmui-list {
+        min-height: 80px;
+    }
+
+    .stmui-tiles {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .stmui-tile {
+        min-height: 92px;
+    }
+}
+
+dialog.stmui-compact .stmui-panel,
+dialog.stmui-compact .stmui-panel-fixed {
+    max-height: 100%;
+}
+
+dialog.stmui-compact .stmui-panel-fixed {
+    height: 100%;
+}
+
+dialog.stmui-compact .stmui-grab,
+dialog.stmui-compact .stmui-subtitle,
+dialog.stmui-compact .stmui-hint {
+    display: none;
+}
+
+dialog.stmui-compact .stmui-head {
+    padding: 8px 12px 0;
+}
+
+dialog.stmui-compact .stmui-title {
+    font-size: 1em;
+}
+
+dialog.stmui-compact .stmui-done {
+    min-height: 38px;
+    min-width: 72px;
+}
+
+dialog.stmui-compact .stmui-search {
+    margin: 6px 12px 2px;
+}
+
+dialog.stmui-compact input[type='search'].stmui-search-input {
+    min-height: 40px;
+}
+
+dialog.stmui-compact .stmui-tools {
+    margin: 4px 12px 0;
+}
+
+dialog.stmui-compact .stmui-seg {
+    min-height: 34px;
+}
+
+dialog.stmui-compact .stmui-clear-all {
+    min-height: 40px;
+}
+
+dialog.stmui-compact .stmui-list {
+    min-height: 0;
+    margin-top: 4px;
+}
+
+dialog.stmui-compact .stmui-row-btn {
+    min-height: 46px;
+}
+
+dialog.stmui-compact .stmui-foot {
+    padding: 4px 14px 6px;
+}
+
+/* While typing in a cramped viewport, give the list the space the segmented control used. */
+dialog.stmui-compact .stmui-panel:has(.stmui-search-input:focus) .stmui-tools {
+    display: none;
+}
+
+/* Wide-but-short (landscape phone): search and filters share one row. */
+@media (min-width: 520px) {
+    dialog.stmui-compact .stmui-controls {
+        flex-direction: row;
+        align-items: center;
+        gap: 10px;
+        margin: 6px 12px 0;
+    }
+
+    dialog.stmui-compact .stmui-controls .stmui-search {
+        flex: 1 1 36%;
+        margin: 0;
+    }
+
+    dialog.stmui-compact .stmui-controls .stmui-tools {
+        flex: 1 1 64%;
+        margin: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .stmui-panel,
+    dialog.stmui-sheet::backdrop,
+    .stmui-row,
+    .stmui-tile {
+        transition: none;
+    }
+}
+
+/* ==========================================================================
+   App shell (html.stmui-shell): top app bar, bottom tab bar, pages
+   ========================================================================== */
+
+.stmui-appbar,
+.stmui-tabbar {
+    display: none;
+}
+
+html.stmui-shell {
+    --stmui-appbar-h: 56px;
+    --stmui-tabbar-h: 62px;
+    --stmui-bottom: calc(var(--stmui-tabbar-h) + var(--stmui-safe-bottom));
+    --topBarBlockSize: calc(var(--stmui-appbar-h) + var(--stmui-safe-top));
+    --stmui-page-h: calc(100dvh - var(--topBarBlockSize) - var(--stmui-bottom));
+}
+
+/* The keyboard is up: the tab bar steps aside so the message box sits on the keyboard. */
+html.stmui-shell.stmui-keyboard {
+    --stmui-bottom: 0px;
+}
+
+/* SillyTavern puts a transform on <html>, which makes it the box that fixed
+   elements are placed against. Give it the full screen height so the bars land
+   at the real top and bottom. */
+html.stmui-shell {
+    height: 100%;
+}
+
+html.stmui-shell body {
+    overflow-x: hidden;
+}
+
+/* -- Top app bar ---------------------------------------------------------- */
+
+html.stmui-shell .stmui-appbar {
+    position: fixed;
+    inset: 0 0 auto 0;
+    z-index: 4010;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: var(--topBarBlockSize);
+    padding: var(--stmui-safe-top) calc(6px + var(--stmui-safe-right)) 0 calc(6px + var(--stmui-safe-left));
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--stmui-line);
+    background: color-mix(in srgb, var(--stmui-surface) 88%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    color: var(--stmui-text);
+    text-shadow: none;
+}
+
+.stmui-appbar * {
+    text-shadow: none;
+}
+
+.stmui-ab-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--stmui-text);
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.stmui-ab-btn:active {
+    background: var(--stmui-raised-2);
+}
+
+.stmui-ab-back {
+    display: none;
+}
+
+.stmui-ab-page .stmui-ab-back {
+    display: inline-flex;
+}
+
+.stmui-ab-who {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px 0 4px;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stmui-ab-who:not([disabled]):active {
+    background: var(--stmui-raised);
+}
+
+.stmui-ab-who[disabled] {
+    cursor: default;
+    opacity: 1;
+}
+
+.stmui-ab-avatar {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--stmui-raised-2);
+    color: var(--stmui-muted);
+    font-size: 17px;
+    overflow: hidden;
+}
+
+.stmui-ab-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.stmui-ab-avatar-icon {
+    border-radius: 12px;
+    background: var(--stmui-accent-soft);
+    color: var(--stmui-accent);
+}
+
+.stmui-ab-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.2;
+}
+
+.stmui-ab-title {
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stmui-ab-sub {
+    overflow: hidden;
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stmui-ab-sub:empty {
+    display: none;
+}
+
+.stmui-ab-sub.stmui-ab-offline::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #e57373;
+    vertical-align: 1px;
+}
+
+.stmui-ab-actions {
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.stmui-ab-actions[hidden],
+.stmui-ab-page .stmui-ab-actions {
+    display: none;
+}
+
+/* -- Bottom tab bar ------------------------------------------------------- */
+
+html.stmui-shell .stmui-tabbar {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 4010;
+    display: flex;
+    align-items: stretch;
+    height: var(--stmui-bottom);
+    padding: 0 var(--stmui-safe-right) var(--stmui-safe-bottom) var(--stmui-safe-left);
+    box-sizing: border-box;
+    border-top: 1px solid var(--stmui-line);
+    background: color-mix(in srgb, var(--stmui-surface) 92%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.2);
+    backdrop-filter: blur(16px) saturate(1.2);
+    text-shadow: none;
+    transition: transform 0.18s ease;
+}
+
+html.stmui-shell.stmui-keyboard .stmui-tabbar {
+    display: none;
+}
+
+.stmui-tab {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    padding: 6px 2px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--stmui-muted);
+    font: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stmui-tab-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 30px;
+    border-radius: 999px;
+    font-size: 18px;
+    transition: background 0.18s ease, color 0.18s ease;
+}
+
+.stmui-tab-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stmui-tab-on {
+    color: var(--stmui-text);
+}
+
+.stmui-tab-on .stmui-tab-icon {
+    color: var(--stmui-accent);
+}
+
+.stmui-tab-icon .stmui-svg {
+    width: 23px;
+    height: 23px;
+}
+
+/* The pill behind the active tab; it slides from tab to tab. */
+.stmui-tab-indicator {
+    position: absolute;
+    top: 7px;
+    left: var(--stmui-safe-left);
+    width: calc((100% - var(--stmui-safe-left) - var(--stmui-safe-right)) / 5);
+    height: 32px;
+    pointer-events: none;
+    transform: translateX(calc(var(--stmui-tab-index, 0) * 100%));
+}
+
+.stmui-tab-indicator::before {
+    content: '';
+    display: block;
+    width: 58px;
+    height: 100%;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-accent) 22%, transparent);
+}
+
+.stmui-tab {
+    position: relative;
+    z-index: 1;
+}
+
+/* -- Make room: SillyTavern's own top bar steps aside --------------------- */
+
+html.stmui-shell #top-bar {
+    display: none !important;
+}
+
+html.stmui-shell #top-settings-holder {
+    height: 0 !important;
+    min-height: 0;
+    pointer-events: none;
+}
+
+html.stmui-shell #top-settings-holder > .drawer > .drawer-toggle {
+    display: none !important;
+}
+
+html.stmui-shell #top-settings-holder .drawer-content {
+    pointer-events: auto;
+}
+
+html.stmui-shell #sheld {
+    top: var(--topBarBlockSize) !important;
+    height: calc(100dvh - var(--topBarBlockSize) - var(--stmui-bottom)) !important;
+    max-height: calc(100dvh - var(--topBarBlockSize) - var(--stmui-bottom)) !important;
+    padding-left: var(--stmui-safe-left);
+    padding-right: var(--stmui-safe-right);
+}
+
+/* -- Pages: every top-bar drawer opens full-screen between the two bars ---- */
+
+html.stmui-shell #top-settings-holder .drawer-content.openDrawer {
+    top: var(--topBarBlockSize) !important;
+    left: 0 !important;
+    width: 100dvw !important;
+    min-width: 100dvw !important;
+    max-width: 100dvw !important;
+    height: var(--stmui-page-h) !important;
+    max-height: var(--stmui-page-h) !important;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: var(--stmui-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    animation: stmui-page-in 0.22s var(--stmui-ease);
+}
+
+@keyframes stmui-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+}
+
+html.stmui-shell #right-nav-panel .scrollableInner,
+html.stmui-shell #left-nav-panel .scrollableInner {
+    max-height: none;
+}
+
+/* Character popup, world popup and similar full panels sit between the bars too. */
+html.stmui-shell #character_popup,
+html.stmui-shell #world_popup {
+    top: var(--topBarBlockSize) !important;
+    height: var(--stmui-page-h) !important;
+    max-height: var(--stmui-page-h) !important;
+    border-radius: 0;
+}
+
+/* Toasts: below the app bar, full width, rounded. */
+html.stmui-on body #toast-container {
+    top: calc(var(--topBarBlockSize) + 8px) !important;
+    left: calc(10px + var(--stmui-safe-left)) !important;
+    right: calc(10px + var(--stmui-safe-right)) !important;
+    width: auto !important;
+    transform: none !important;
+}
+
+html.stmui-on body #toast-container > div {
+    width: 100% !important;
+    max-width: none;
+    margin: 0 0 8px;
+    border-radius: 14px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* Landscape phones: slimmer bars, labels beside icons. */
+@media (orientation: landscape) and (max-height: 520px) {
+    html.stmui-shell {
+        --stmui-appbar-h: 46px;
+        --stmui-tabbar-h: 46px;
+    }
+
+    .stmui-tab {
+        flex-direction: row;
+        gap: 6px;
+        padding: 0 4px;
+    }
+
+    .stmui-tab-icon {
+        width: 40px;
+        height: 30px;
+    }
+
+    .stmui-ab-avatar {
+        width: 32px;
+        height: 32px;
+    }
+
+    .stmui-ab-sub {
+        display: none;
+    }
+}
+
+/* ==========================================================================
+   Chat (html.stmui-chat): message cards and the rounded message box
+   ========================================================================== */
+
+html.stmui-chat #chat {
+    padding: 6px 0 10px;
+    border: 0 !important;
+    overscroll-behavior: contain;
+}
+
+html.stmui-chat body:not(.bubblechat):not(.documentstyle) #chat .mes {
+    align-self: stretch;
+    width: auto;
+    max-width: calc(100% - 16px);
+    min-width: 0;
+    margin: 6px 8px;
+    padding: 12px 12px 10px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 22px;
+    background: var(--stmui-bot-tint);
+}
+
+html.stmui-chat body:not(.bubblechat):not(.documentstyle) #chat .mes[is_user='true'] {
+    border-color: color-mix(in srgb, var(--stmui-accent) 28%, transparent);
+    background: var(--stmui-user-tint);
+}
+
+html.stmui-chat body:not(.bubblechat):not(.documentstyle) #chat .mes[is_system='true'] {
+    background: transparent;
+    border-style: dashed;
+}
+
+html.stmui-chat #chat .mes .mesAvatarWrapper .avatar {
+    width: 40px;
+    height: 40px;
+}
+
+html.stmui-chat #chat .mes .mesAvatarWrapper .avatar img {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html.stmui-chat #chat .mes_block {
+    min-width: 0;
+    padding-left: 10px;
+}
+
+html.stmui-chat #chat .ch_name {
+    align-items: center;
+    min-height: 32px;
+}
+
+html.stmui-chat #chat .ch_name .name_text {
+    font-size: 1em;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+html.stmui-chat #chat .ch_name .timestamp {
+    margin-left: 8px;
+    color: var(--stmui-muted);
+    font-size: 0.74em;
+}
+
+html.stmui-chat #chat .mes_text {
+    padding-top: 2px;
+    font-size: calc(var(--mainFontSize) * var(--stmui-text-scale, 1.07));
+    line-height: 1.6;
+}
+
+html.stmui-chat #chat .mes_text p {
+    margin: 0.45em 0;
+}
+
+html.stmui-chat #chat .mes_text p:first-child {
+    margin-top: 0;
+}
+
+html.stmui-chat #chat .mes_text p:last-child {
+    margin-bottom: 0;
+}
+
+/* Message action buttons: quiet, round, finger-sized. */
+html.stmui-chat #chat .mes_buttons {
+    align-items: center;
+    gap: 2px;
+}
+
+html.stmui-chat #chat .mes_buttons .mes_button,
+html.stmui-chat #chat .mes_edit_buttons .menu_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 50%;
+    color: var(--stmui-muted);
+    font-size: 16px;
+}
+
+html.stmui-chat #chat .mes_buttons .mes_button:active {
+    background: var(--stmui-raised-2);
+}
+
+/* Keep SillyTavern's rules that show only one of each pair (the line above would show both). */
+html.stmui-chat #chat .mes[is_system='true'] .mes_buttons .mes_hide,
+html.stmui-chat #chat .mes[is_system='false'] .mes_buttons .mes_unhide,
+html.stmui-chat #chat .mes:not([data-media-display='gallery']) .mes_buttons .mes_media_gallery,
+html.stmui-chat #chat .mes:not([data-media-display='list']) .mes_buttons .mes_media_list,
+html.stmui-chat #chat .mes[bookmark_link=''] .mes_buttons .mes_bookmark,
+html.stmui-chat #chat .mes:not([bookmark_link='']) .mes_buttons .mes_create_bookmark {
+    display: none;
+}
+
+html.stmui-chat #chat .extraMesButtons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+}
+
+/* Swipe arrows and counter: bigger targets. */
+html.stmui-chat #chat .swipe_left,
+html.stmui-chat #chat .swipe_right {
+    min-width: 44px;
+    min-height: 44px;
+    font-size: 20px;
+    opacity: 0.7;
+}
+
+/* Message editor: a roomy text area and big confirm/cancel. */
+html.stmui-chat #chat #curEditTextarea {
+    min-height: 120px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+html.stmui-chat #chat .ch_name:has(> .mes_edit_buttons:not([style*='none'])) {
+    flex-wrap: wrap;
+}
+
+html.stmui-chat #chat .mes_edit_buttons {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    max-width: 100%;
+}
+
+html.stmui-chat #chat .mes_edit_buttons .menu_button {
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 12px;
+}
+
+/* -- Message box ---------------------------------------------------------- */
+
+html.stmui-chat #form_sheld {
+    margin: 0;
+    padding: 6px 8px 8px;
+    box-sizing: border-box;
+    border-top: 1px solid var(--stmui-line);
+    background: color-mix(in srgb, var(--stmui-surface) 90%, transparent);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+}
+
+html.stmui-chat:not(.stmui-shell) #form_sheld {
+    padding-bottom: calc(8px + var(--stmui-safe-bottom));
+}
+
+html.stmui-chat #send_form {
+    min-height: 52px;
+    padding: 5px;
+    box-sizing: border-box;
+    border: 1px solid var(--stmui-line) !important;
+    border-radius: 26px;
+    background: var(--stmui-raised) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+html.stmui-chat #send_form:focus-within {
+    border-color: color-mix(in srgb, var(--stmui-accent) 55%, transparent) !important;
+}
+
+html.stmui-chat #nonQRFormItems {
+    align-items: flex-end;
+    column-gap: 0;
+}
+
+html.stmui-chat #leftSendForm,
+html.stmui-chat #rightSendForm {
+    flex-wrap: nowrap;
+    align-items: center;
+    width: auto;
+    height: auto;
+    padding: 0;
+}
+
+html.stmui-chat #leftSendForm > div,
+html.stmui-chat #rightSendForm > div:not(.mes_stop):not(.stscript_btn),
+html.stmui-chat #options_button {
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    border-radius: 50%;
+    font-size: 19px;
+    opacity: 0.85;
+}
+
+html.stmui-chat #options_button {
+    margin-left: 0;
+}
+
+html.stmui-chat #send_textarea {
+    box-sizing: border-box;
+    /* Grow from one line; SillyTavern's own script sets an inline height where CSS cannot. */
+    height: auto;
+    min-height: 42px;
+    max-height: 40dvh;
+    margin: 0;
+    padding: 10px 6px;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+    line-height: 22px;
+    box-shadow: none;
+    outline: none;
+    /* The drag grip sat right next to the send button and caught taps. */
+    resize: none;
+}
+
+/* One clean circle, the same 5px from the pill's edge on every side. */
+html.stmui-chat #rightSendForm > #send_but {
+    position: relative;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+    font-size: 18px !important;
+    opacity: 1 !important;
+    text-shadow: none;
+    filter: none;
+    box-shadow: 0 2px 10px color-mix(in srgb, var(--stmui-accent) 35%, transparent);
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+/* The paper plane's visual center sits left of its box; nudge it to look centered. */
+html.stmui-chat #send_but::before {
+    display: block;
+    translate: -1px 1px;
+}
+
+/* Stop: the same circle as Send, with a plain square inside (SillyTavern's icon
+   already has its own ring, which doubled up and sat off-center). */
+html.stmui-chat #send_form #rightSendForm > .mes_stop {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+    opacity: 1;
+    place-self: auto;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.stmui-chat #send_form .mes_stop > i {
+    display: none;
+}
+
+html.stmui-chat #send_form .mes_stop::before {
+    content: '';
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    background: currentColor;
+}
+
+/* A soft pulse while the reply is being written. */
+html.stmui-motion-full.stmui-chat #send_form .mes_stop::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--stmui-accent) 55%, transparent);
+    animation: stmui-stop-pulse 1.6s ease-out infinite;
+    pointer-events: none;
+}
+
+html.stmui-chat #send_form .mes_stop:active {
+    transform: scale(0.9);
+}
+
+@keyframes stmui-stop-pulse {
+    to {
+        box-shadow: 0 0 0 10px transparent;
+    }
+}
+
+/* ==========================================================================
+   Touch sizing and panels (html.stmui-touch)
+   ========================================================================== */
+
+html.stmui-touch {
+    --bottomFormBlockSize: 50px;
+    --bottomFormIconSize: 42px;
+}
+
+/* Without the app shell, keep SillyTavern's top bar but make it finger-sized. */
+html.stmui-touch:not(.stmui-shell) {
+    --topBarBlockSize: calc(48px + var(--stmui-safe-top));
+}
+
+html.stmui-touch:not(.stmui-shell) #top-bar {
+    height: var(--topBarBlockSize);
+}
+
+html.stmui-touch:not(.stmui-shell) #top-settings-holder {
+    box-sizing: border-box;
+    padding: var(--stmui-safe-top) var(--stmui-safe-right) 0 var(--stmui-safe-left);
+    align-items: stretch;
+}
+
+html.stmui-touch:not(.stmui-shell) #top-settings-holder > .drawer {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 64px;
+    width: auto;
+    height: auto;
+}
+
+html.stmui-touch:not(.stmui-shell) #top-settings-holder .drawer-toggle,
+html.stmui-touch:not(.stmui-shell) #top-settings-holder .drawer-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+}
+
+html.stmui-touch:not(.stmui-shell) #top-settings-holder .drawer-icon {
+    padding: 0;
+    font-size: 24px;
+    line-height: 1;
+}
+
+html.stmui-touch:not(.stmui-chat) #form_sheld {
+    padding-bottom: var(--stmui-safe-bottom);
+    box-sizing: border-box;
+}
+
+/* -- Page content: roomy padding, readable type, cards -------------------- */
+
+html.stmui-touch .drawer-content {
+    max-width: 100vw;
+    box-sizing: border-box;
+}
+
+html.stmui-touch #top-settings-holder .drawer-content.openDrawer:not(.fillLeft):not(.fillRight) {
+    padding: 10px 12px 24px;
+}
+
+html.stmui-touch #left-nav-panel .scrollableInner,
+html.stmui-touch #user-settings-block-content,
+html.stmui-touch #rm_api_block > div {
+    padding-bottom: 24px;
+}
+
+html.stmui-touch .drawer-content h3,
+html.stmui-touch .drawer-content h4 {
+    margin: 14px 0 8px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+html.stmui-touch .drawer-content h3 {
+    font-size: 1.15em;
+}
+
+html.stmui-touch .drawer-content h4 {
+    font-size: 1.02em;
+}
+
+html.stmui-touch .drawer-content small,
+html.stmui-touch .drawer-content .toggle-description {
+    line-height: 1.35;
+}
+
+/* Collapsible sections become cards. */
+html.stmui-touch .drawer-content .inline-drawer:not(.inline-drawer .inline-drawer),
+html.stmui-touch #character_popup .inline-drawer:not(.inline-drawer .inline-drawer) {
+    margin: 10px 0;
+    padding: 2px 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: var(--stmui-radius);
+    background: color-mix(in srgb, var(--stmui-text) 4%, transparent);
+}
+
+html.stmui-touch .inline-drawer-toggle,
+html.stmui-touch .inline-drawer-header {
+    min-height: 52px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    align-items: center;
+    cursor: pointer;
+}
+
+/* Inside a card the header is just a row: no extra gradient or frame. */
+html.stmui-touch .drawer-content .inline-drawer:not(.inline-drawer .inline-drawer) > .inline-drawer-header,
+html.stmui-touch .drawer-content .inline-drawer:not(.inline-drawer .inline-drawer) > .inline-drawer-toggle {
+    margin: 0;
+    padding-left: 2px;
+    padding-right: 2px;
+    border: 0 !important;
+    border-radius: 0;
+    background: none !important;
+    box-shadow: none;
+}
+
+html.stmui-touch .inline-drawer-header b,
+html.stmui-touch .inline-drawer-header > span {
+    font-size: 1.02em;
+}
+
+html.stmui-touch .inline-drawer-icon {
+    font-size: 20px;
+    opacity: 0.6;
+}
+
+/* Extension panels in the Extensions page. */
+html.stmui-touch #extensions_settings,
+html.stmui-touch #extensions_settings2 {
+    padding: 0;
+}
+
+html.stmui-touch #rm_extensions_block .extension_container {
+    margin: 0;
+}
+
+/* -- Sliders with a number: label and value on one line, slider below ----- */
+
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 10px;
+    flex-basis: 100% !important;
+    width: 100%;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--stmui-line);
+}
+
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > * {
+    grid-column: 1 / -1;
+}
+
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > :first-child {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 0.95em;
+    text-align: left;
+}
+
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > .neo-range-slider {
+    grid-row: 2;
+    width: 100%;
+}
+
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > .neo-range-input,
+html.stmui-touch .drawer-content .flex-container.flexFlowColumn:has(> .neo-range-slider) > div:has(> .neo-range-input) {
+    grid-column: 2;
+    grid-row: 1;
+    width: 88px;
+}
+
+html.stmui-touch .drawer-content .flexFlowColumn:has(> .neo-range-slider) .neo-range-input {
+    width: 88px;
+    text-align: center;
+}
+
+html.stmui-touch #clickSlidersTips {
+    position: static;
+    padding: 2px 32px 6px 0;
+    text-align: left;
+}
+
+html.stmui-touch .drawer-content .range-block {
+    width: 100%;
+    flex-basis: 100% !important;
+    padding: 6px 0;
+}
+
+html.stmui-touch .drawer-content .range-block-title {
+    justify-content: flex-start;
+    font-size: 0.95em;
+    text-align: left;
+}
+
+html.stmui-touch .drawer-content .range-block-range-and-counter {
+    gap: 10px;
+    align-items: center;
+}
+
+html.stmui-touch .drawer-content .range-block-counter {
+    flex: 0 0 auto;
+    width: 88px;
+}
+
+/* -- Form controls -------------------------------------------------------- */
+
+html.stmui-touch select,
+html.stmui-touch input.text_pole:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.stmui-touch input[type='text'],
+html.stmui-touch input[type='search'],
+html.stmui-touch input[type='number'],
+html.stmui-touch input[type='password'],
+html.stmui-touch input[type='url'] {
+    min-height: 44px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+html.stmui-touch .drawer-content select,
+html.stmui-touch .drawer-content input.text_pole:not([type='checkbox']):not([type='radio']):not([type='range']),
+html.stmui-touch .drawer-content textarea.text_pole,
+html.stmui-touch .popup select,
+html.stmui-touch .popup .text_pole {
+    border-radius: var(--stmui-radius-sm);
+}
+
+/* A dropdown followed by a row of icon buttons: dropdown on its own line, buttons below. */
+html.stmui-touch .drawer-content .flex-container:has(> select):has(> .menu_button ~ .menu_button ~ .menu_button) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+}
+
+html.stmui-touch .drawer-content .flex-container:has(> select):has(> .menu_button ~ .menu_button ~ .menu_button) > select {
+    flex: 1 1 100%;
+    max-width: 100%;
+}
+
+html.stmui-touch textarea,
+html.stmui-touch textarea.text_pole {
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+html.stmui-touch select {
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+
+html.stmui-touch .menu_button,
+html.stmui-touch .menu_button_icon {
+    box-sizing: border-box;
+    min-height: 42px;
+    padding: 8px 12px;
+    border-radius: var(--stmui-radius-sm);
+}
+
+html.stmui-touch .menu_button.fa-fw,
+html.stmui-touch .menu_button.fa-solid,
+html.stmui-touch .menu_button_icon {
+    min-width: 42px;
+}
+
+html.stmui-touch .checkbox_label,
+html.stmui-touch label.checkbox_label {
+    min-height: 40px;
+    align-items: center;
+    gap: 10px;
+}
+
+html.stmui-touch input[type='checkbox'],
+html.stmui-touch input[type='radio'] {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+}
+
+html.stmui-touch input[type='radio'] {
+    border-radius: 50%;
+}
+
+html.stmui-touch input[type='checkbox']::before {
+    width: 0.7em;
+    height: 0.7em;
+}
+
+/* Sliders: keep the visible track but give fingers a 36px-tall hit area. */
+html.stmui-touch input[type='range'] {
+    box-sizing: content-box;
+    margin-top: 0 !important;
+    padding: 15px 0 !important;
+    background-clip: content-box !important;
+    background-origin: content-box !important;
+    touch-action: pan-y;
+}
+
+html.stmui-touch input[type='range']::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+}
+
+html.stmui-touch input[type='range']::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+}
+
+html.stmui-touch .neo-range-input {
+    min-height: 40px;
+    font-size: 16px;
+}
+
+/* -- Characters page ------------------------------------------------------ */
+
+html.stmui-touch #right-nav-panel {
+    padding: 6px 10px 0;
+}
+
+html.stmui-touch #CharListButtonAndHotSwaps {
+    gap: 8px;
+    min-height: 52px;
+}
+
+html.stmui-touch #rm_button_characters {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 20px;
+}
+
+html.stmui-touch #rm_button_bar {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+html.stmui-touch #rm_button_bar > .menu_button,
+html.stmui-touch #rm_buttons_container > .menu_button,
+html.stmui-touch #rm_button_search {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border-radius: 12px;
+    font-size: 17px;
+}
+
+html.stmui-touch #character_sort_order {
+    flex: 1 1 110px;
+    min-width: 0;
+    border-radius: 12px;
+}
+
+html.stmui-touch #rm_print_characters_pagination {
+    flex-wrap: nowrap;
+    align-items: center;
+    height: auto;
+}
+
+html.stmui-touch #rm_print_characters_pagination .paginationjs {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.stmui-touch #rm_print_characters_pagination .paginationjs-nav {
+    white-space: nowrap;
+}
+
+html.stmui-touch #rm_print_characters_pagination .paginationjs select {
+    min-width: 0;
+    max-width: 96px;
+}
+
+html.stmui-touch #rm_print_characters_block .character_select_container,
+html.stmui-touch #rm_print_characters_block .group_select_container {
+    align-self: center;
+}
+
+html.stmui-touch #form_character_search_form {
+    margin: 4px 0 6px;
+}
+
+html.stmui-touch #character_search_bar {
+    min-height: 46px;
+    padding-left: 14px;
+    border-radius: 14px;
+}
+
+html.stmui-touch .rm_tag_controls .tags {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+}
+
+html.stmui-touch .rm_tag_controls .tags::-webkit-scrollbar {
+    display: none;
+}
+
+html.stmui-touch .rm_tag_filter .tag {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+}
+
+html.stmui-touch #rm_print_characters_pagination {
+    gap: 6px;
+    min-height: 44px;
+}
+
+html.stmui-touch #rm_print_characters_block {
+    gap: 4px;
+    padding: 4px 0 16px;
+}
+
+html.stmui-touch #rm_print_characters_block .character_select,
+html.stmui-touch #rm_print_characters_block .group_select,
+html.stmui-touch #rm_print_characters_block .bogus_folder_select {
+    gap: 12px;
+    min-height: 72px;
+    margin: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--stmui-text) 4%, transparent);
+}
+
+html.stmui-touch #rm_print_characters_block .character_select:active,
+html.stmui-touch #rm_print_characters_block .group_select:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-touch body:not(.charListGrid) #rm_print_characters_block .avatar,
+html.stmui-touch body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+}
+
+html.stmui-touch body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    object-fit: cover;
+}
+
+html.stmui-touch #rm_print_characters_block .ch_name {
+    font-size: 1.05em;
+    font-weight: 700;
+}
+
+html.stmui-touch #rm_print_characters_block .ch_description {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    margin-top: 2px;
+    color: var(--stmui-muted);
+    font-size: 0.86em;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+html.stmui-touch #rm_print_characters_block .ch_description[style*='none'] {
+    display: none;
+}
+
+/* Character editor */
+html.stmui-touch #rm_ch_create_block {
+    padding-bottom: 24px;
+}
+
+html.stmui-touch #avatar_div_div,
+html.stmui-touch #avatar_div_div img {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html.stmui-touch #avatar_controls .menu_button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+}
+
+html.stmui-touch #rm_ch_create_block textarea {
+    border-radius: 14px;
+}
+
+/* -- Message actions without the chat style ------------------------------- */
+
+html.stmui-touch:not(.stmui-chat) .mes_buttons .mes_button,
+html.stmui-touch:not(.stmui-chat) .extraMesButtons .mes_button {
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+}
+
+html.stmui-touch:not(.stmui-chat) .swipe_left,
+html.stmui-touch:not(.stmui-chat) .swipe_right {
+    min-width: 40px;
+    min-height: 40px;
+}
+
+html.stmui-touch:not(.stmui-chat) #send_form {
+    min-height: var(--bottomFormBlockSize);
+    height: auto;
+}
+
+html.stmui-touch:not(.stmui-chat) #leftSendForm,
+html.stmui-touch:not(.stmui-chat) #rightSendForm {
+    height: auto;
+    align-items: center;
+}
+
+html.stmui-touch:not(.stmui-chat) #send_textarea {
+    min-height: 44px;
+    padding: 10px 8px;
+    font-size: 16px;
+}
+
+/* -- Menus: the ☰ options menu and the ✨ wand menu become action sheets --- */
+
+html.stmui-touch #options,
+html.stmui-touch #extensionsMenu {
+    position: fixed !important;
+    inset: auto calc(8px + var(--stmui-safe-right)) calc(var(--stmui-bottom, 0px) + var(--bottomFormBlockSize) + 22px) calc(8px + var(--stmui-safe-left)) !important;
+    transform: none !important;
+    width: auto !important;
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 6px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 22px;
+    background: var(--stmui-solid);
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5);
+}
+
+html.stmui-touch #options .options-content,
+html.stmui-touch #extensionsMenu {
+    max-height: min(62dvh, calc(100dvh - var(--topBarBlockSize) - var(--stmui-bottom, 0px) - var(--bottomFormBlockSize) - 40px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+html.stmui-touch #options .options-content {
+    padding: 0;
+    border: 0;
+    border-radius: 16px;
+    background: transparent;
+}
+
+html.stmui-touch #options .options-content > a,
+html.stmui-touch #extensionsMenu .list-group-item,
+html.stmui-touch #extensionsMenu > .extension_container > div,
+html.stmui-touch #extensionsMenu > div:not(.extension_container) {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 50px;
+    padding: 0 14px;
+    border-radius: 14px;
+    opacity: 1;
+    font-size: 16px;
+}
+
+html.stmui-touch #options .options-content > a:active,
+html.stmui-touch #extensionsMenu .list-group-item:active,
+html.stmui-touch #extensionsMenu > .extension_container > div:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-touch #options .options-content > a.displayNone {
+    display: none;
+}
+
+html.stmui-touch #options .options-content i,
+html.stmui-touch #extensionsMenu .extensionsMenuExtensionButton {
+    width: 24px;
+    min-width: 24px;
+    color: var(--stmui-accent);
+    font-size: 18px;
+}
+
+html.stmui-touch #options .options-content hr {
+    margin: 4px 10px;
+    border-color: var(--stmui-line);
+}
+
+/* -- Chat history: a bottom sheet with roomy rows -------------------------- */
+
+html.stmui-touch #shadow_select_chat_popup {
+    height: 100%;
+}
+
+html.stmui-touch #select_chat_popup {
+    top: auto;
+    bottom: 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100% - var(--topBarBlockSize) - 8px);
+    margin: 0;
+    padding: 14px 14px calc(14px + var(--stmui-safe-bottom));
+    gap: 10px;
+    border: 1px solid var(--stmui-line);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: var(--stmui-solid);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+    animation: stmui-sheet-up 0.25s var(--stmui-ease);
+}
+
+html.stmui-touch #select_chat_popup > div[name='selectChatPopupHeader'] {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+html.stmui-touch #selectChatPopupHeaderText {
+    flex: 1 1 100%;
+    order: -1;
+    font-size: 1.2em;
+    text-align: left;
+}
+
+html.stmui-touch #select_chat_cross {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+}
+
+html.stmui-touch #select_chat_popup .select_chat_block {
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border-color: var(--stmui-line);
+    background: color-mix(in srgb, var(--stmui-text) 4%, transparent);
+    line-height: 1.4;
+}
+
+html.stmui-touch #select_chat_popup .select_chat_block[highlight] {
+    border-color: color-mix(in srgb, var(--stmui-accent) 55%, transparent);
+    background: var(--stmui-accent-soft);
+}
+
+html.stmui-touch #select_chat_popup .select_chat_block .menu_button,
+html.stmui-touch #select_chat_popup .select_chat_block .mes_button,
+html.stmui-touch #select_chat_popup .select_chat_block [class*='fa-'].opacity50p {
+    min-width: 38px;
+    min-height: 38px;
+}
+
+/* -- Popups: bottom sheets with big buttons -------------------------------- */
+
+html.stmui-touch dialog.popup:not(.transparent_dialogue_popup) {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    max-height: calc(100dvh - var(--stmui-safe-top) - 16px) !important;
+    margin: auto 0 0 0 !important;
+    padding: 10px 16px calc(14px + var(--stmui-safe-bottom));
+    box-sizing: border-box;
+    border: 1px solid var(--stmui-line);
+    border-bottom: 0;
+    border-radius: 24px 24px 0 0;
+    background: var(--stmui-solid);
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.45);
+}
+
+html.stmui-touch dialog.popup:not(.transparent_dialogue_popup)::before {
+    content: '';
+    display: block;
+    flex: 0 0 auto;
+    width: 40px;
+    height: 5px;
+    margin: 0 auto 6px;
+    border-radius: 3px;
+    background: var(--stmui-faint);
+}
+
+html.stmui-touch dialog.popup.wide_dialogue_popup,
+html.stmui-touch dialog.popup.large_dialogue_popup {
+    height: calc(100dvh - var(--stmui-safe-top) - 16px) !important;
+}
+
+html.stmui-touch dialog.popup[opening] {
+    animation: stmui-sheet-up var(--popup-animation-speed, 0.25s) var(--stmui-ease);
+}
+
+html.stmui-touch dialog.popup[closing] {
+    animation: stmui-sheet-down var(--popup-animation-speed, 0.2s) ease-in;
+}
+
+@keyframes stmui-sheet-up {
+    from {
+        transform: translateY(60px);
+        opacity: 0;
+    }
+}
+
+@keyframes stmui-sheet-down {
+    to {
+        transform: translateY(60px);
+        opacity: 0;
+    }
+}
+
+html.stmui-on .popup-body,
+html.stmui-on .popup-content {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-touch .popup .popup-content {
+    font-size: 1.02em;
+    line-height: 1.45;
+}
+
+html.stmui-touch .popup-controls {
+    align-self: stretch;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+html.stmui-touch .popup-controls .menu_button {
+    flex: 1 1 0;
+    min-height: 50px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+html.stmui-touch .popup .popup-button-close {
+    top: 8px;
+    right: 8px;
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+}
+
+html.stmui-on dialog.popup.transparent_dialogue_popup {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 16px);
+}
+
+/* -- Overflow guards ------------------------------------------------------ */
+
+html.stmui-on .mes_text,
+html.stmui-on .mes_text * {
+    overflow-wrap: anywhere;
+}
+
+html.stmui-on .mes_text pre,
+html.stmui-on .mes_text table {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+html.stmui-on .mes_text img,
+html.stmui-on .mes_text video {
+    max-width: 100%;
+    height: auto;
+}
+
+/* -- Landscape phones: reclaim vertical space ----------------------------- */
+
+@media (orientation: landscape) and (max-height: 520px) {
+    html.stmui-touch {
+        --bottomFormBlockSize: 44px;
+    }
+
+    html.stmui-touch:not(.stmui-shell) {
+        --topBarBlockSize: calc(40px + var(--stmui-safe-top));
+    }
+
+    html.stmui-touch:not(.stmui-shell) #top-settings-holder .drawer-icon {
+        font-size: 20px;
+    }
+
+    html.stmui-chat #send_form {
+        min-height: 44px;
+    }
+
+    html.stmui-chat #leftSendForm > div,
+    html.stmui-chat #rightSendForm > div:not(.mes_stop):not(.stscript_btn),
+    html.stmui-chat #options_button {
+        width: 38px;
+        height: 38px;
+    }
+}
+
+/* ==========================================================================
+   Appearance: themes, font, icons, controls
+   ========================================================================== */
+
+/* Modern font: the phone's own UI font (Roboto / Google Sans on Android). */
+html.stmui-font {
+    --mainFontFamily: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif !important;
+}
+
+/* Theme backdrop replaces the chat background image with the theme's gradient. */
+html.stmui-themed.stmui-backdrop body {
+    background: var(--stmui-backdrop) !important;
+}
+
+html.stmui-themed.stmui-backdrop #bg1,
+html.stmui-themed.stmui-backdrop #bg_custom {
+    display: none !important;
+}
+
+html.stmui-themed.stmui-backdrop #chat {
+    background-color: transparent !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* Icons inside our own chrome */
+.stmui-ab-btn .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+.stmui-ab-avatar .stmui-svg {
+    width: 20px;
+    height: 20px;
+}
+
+.stmui-ab-avatar img {
+    box-shadow: inset 0 0 0 1px var(--stmui-line);
+}
+
+.stmui-tile-icon .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+.stmui-menu-row .stmui-menu-row-icon {
+    width: 21px;
+    height: 21px;
+    color: var(--stmui-accent);
+}
+
+.stmui-menu-row .stmui-menu-row-go {
+    width: 16px;
+    height: 16px;
+    color: var(--stmui-faint);
+}
+
+.stmui-menu-row-note {
+    color: var(--stmui-muted);
+    font-size: 0.85em;
+}
+
+/* -- Buttons, fields, checkboxes and sliders share one look on pages ------ */
+
+html.stmui-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) .menu_button {
+    border: 1px solid var(--stmui-line);
+    border-radius: 14px;
+    background-color: var(--stmui-raised);
+    color: var(--stmui-text);
+    font-weight: 600;
+    filter: none;
+    opacity: 1;
+}
+
+html.stmui-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.toggleEnabled, .active, .selected) {
+    border-color: color-mix(in srgb, var(--stmui-accent) 60%, transparent);
+    background-color: var(--stmui-accent-soft);
+    color: var(--stmui-accent);
+}
+
+html.stmui-touch :is(.drawer-content, .popup, #character_popup) .menu_button:is(.redWarningBG, .red_button, .danger) {
+    border-color: color-mix(in srgb, #ef4444 45%, transparent);
+    background-color: color-mix(in srgb, #ef4444 16%, var(--stmui-raised));
+    color: color-mix(in srgb, #ef4444 75%, var(--stmui-text));
+}
+
+html.stmui-touch .popup-controls .menu_button.popup-button-ok {
+    border-color: transparent;
+    background-color: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+}
+
+html.stmui-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select, .neo-range-input, input[type='number']) {
+    border: 1px solid var(--stmui-line);
+    background-color: var(--stmui-raised);
+    color: var(--stmui-text);
+    box-shadow: none;
+}
+
+html.stmui-touch :is(.drawer-content, .popup, #character_popup, #select_chat_popup) :is(.text_pole, select):focus {
+    border-color: color-mix(in srgb, var(--stmui-accent) 70%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--stmui-accent) 22%, transparent);
+    outline-offset: 0;
+}
+
+html.stmui-touch input[type='checkbox']:not(.stmui-switch):not(.del_checkbox) {
+    border: 2px solid color-mix(in srgb, var(--stmui-text) 45%, transparent);
+    border-radius: 7px;
+    background-color: transparent;
+    outline: none;
+    box-shadow: none;
+    filter: none;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+html.stmui-touch input[type='checkbox']:not(.stmui-switch):not(.del_checkbox):checked {
+    border-color: var(--stmui-accent);
+    background-color: var(--stmui-accent);
+}
+
+html.stmui-touch input[type='checkbox']:not(.stmui-switch)::before {
+    box-shadow: inset 1em 1em var(--stmui-on-accent);
+}
+
+html.stmui-touch input[type='range'] {
+    background-color: var(--stmui-raised-2) !important;
+    background-image: linear-gradient(var(--stmui-accent), var(--stmui-accent)) !important;
+    background-repeat: no-repeat !important;
+    border-radius: 999px !important;
+    box-shadow: none !important;
+}
+
+/* The filled part follows the value (set by index.js as --stmui-fill). */
+html.stmui-touch input[type='range'][style*='--stmui-fill'] {
+    background-size: var(--stmui-fill) 100% !important;
+}
+
+html.stmui-touch input[type='range']::-webkit-slider-thumb {
+    border: 3px solid var(--stmui-accent) !important;
+    background: #fff !important;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35) !important;
+}
+
+html.stmui-touch input[type='range']::-moz-range-thumb {
+    border: 3px solid var(--stmui-accent);
+    background: #fff;
+}
+
+html.stmui-touch input[type='range']:hover {
+    filter: none;
+}
+
+html.stmui-touch .drawer-content .standoutHeader {
+    border: 1px solid var(--stmui-line) !important;
+    border-radius: 16px;
+    background: var(--stmui-raised) !important;
+    box-shadow: none !important;
+}
+
+/* -- Characters page tidy-up ---------------------------------------------- */
+
+html.stmui-touch #HotSwapWrapper .hotswap::before {
+    color: var(--stmui-faint);
+    font-size: 0.8em;
+}
+
+html.stmui-touch #rm_button_selected_ch h2 {
+    margin: 4px 2px 8px;
+    font-size: 1.25em;
+    font-weight: 800;
+}
+
+/* ==========================================================================
+   Theme picker sheet
+   ========================================================================== */
+
+.stmui-themes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+@media (min-width: 520px) {
+    .stmui-themes {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.stmui-theme-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 8px 8px 12px;
+    border: 1.5px solid var(--stmui-line);
+    border-radius: 22px;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stmui-theme-on {
+    border-color: var(--stmui-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--stmui-accent) 25%, transparent);
+}
+
+.stmui-theme-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    height: 116px;
+    padding: 9px;
+    border-radius: 15px;
+    background: var(--p-backdrop);
+    box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18);
+    overflow: hidden;
+}
+
+.stmui-tp-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 14px;
+}
+
+.stmui-tp-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--p-accent);
+}
+
+.stmui-tp-line {
+    width: 46%;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--p-text);
+    opacity: 0.75;
+}
+
+.stmui-tp-msg {
+    height: 22px;
+    border-radius: 9px;
+}
+
+.stmui-tp-bot {
+    width: 78%;
+    background: var(--p-raised);
+}
+
+.stmui-tp-user {
+    align-self: flex-end;
+    width: 60%;
+    background: color-mix(in srgb, var(--p-accent) 38%, var(--p-bg));
+}
+
+.stmui-tp-tabs {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 16px;
+    margin-top: auto;
+    border-radius: 8px;
+    background: var(--p-bg);
+}
+
+.stmui-tp-pill {
+    width: 22px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--p-accent);
+}
+
+.stmui-theme-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 24px;
+    padding: 2px 4px 0;
+    font-weight: 700;
+}
+
+.stmui-theme-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+}
+
+.stmui-theme-check .stmui-svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 3;
+}
+
+.stmui-theme-note {
+    padding: 0 4px;
+    color: var(--stmui-muted);
+    font-size: 0.78em;
+    line-height: 1.25;
+}
+
+.stmui-menu-heading {
+    margin: 20px 4px 8px;
+    color: var(--stmui-muted);
+    font-size: 0.76em;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.stmui-menu-foot {
+    margin: 8px 4px 4px;
+    color: var(--stmui-muted);
+    font-size: 0.85em;
+}
+
+.stmui-motion-seg {
+    display: flex;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.stmui-switch-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 62px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--stmui-line);
+    cursor: pointer;
+}
+
+.stmui-switch-row:last-child {
+    border-bottom: 0;
+}
+
+.stmui-switch-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.stmui-switch-text small {
+    color: var(--stmui-muted);
+    line-height: 1.3;
+}
+
+html input[type='checkbox'].stmui-switch {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    width: 50px !important;
+    height: 30px !important;
+    margin: 0;
+    border: 1px solid var(--stmui-line);
+    border-radius: 999px !important;
+    background: var(--stmui-raised-2);
+    outline: none;
+    box-shadow: none;
+    filter: none;
+    transform: none;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+html input[type='checkbox'].stmui-switch::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    clip-path: none;
+    transform: none;
+    transition: transform 0.28s var(--stmui-ease-pop);
+}
+
+html input[type='checkbox'].stmui-switch:checked {
+    border-color: transparent;
+    background: var(--stmui-accent);
+}
+
+html input[type='checkbox'].stmui-switch:checked::before {
+    transform: translateX(20px);
+}
+
+/* ==========================================================================
+   Motion. Everything animates transform and opacity only, so it stays on the
+   GPU. "Light" keeps quick fades and drops blur; "Off" drops both.
+   ========================================================================== */
+
+@keyframes stmui-pop {
+    0% { transform: scale(0.8); }
+    55% { transform: scale(1.14); }
+    100% { transform: scale(1); }
+}
+
+@keyframes stmui-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+
+@keyframes stmui-fade {
+    from { opacity: 0; }
+}
+
+@keyframes stmui-slide-in {
+    from {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+}
+
+@keyframes stmui-swap {
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+}
+
+@keyframes stmui-mes-in {
+    from {
+        opacity: 0;
+        transform: translateY(16px) scale(0.985);
+    }
+}
+
+@keyframes stmui-menu-in {
+    from {
+        opacity: 0;
+        translate: 0 18px;
+        scale: 0.97;
+    }
+}
+
+@keyframes stmui-toast-in {
+    from {
+        opacity: 0;
+        translate: 0 -14px;
+    }
+}
+
+/* -- Smooth (default) ------------------------------------------------------ */
+
+html.stmui-motion-full .stmui-tab-indicator {
+    transition: transform 0.45s var(--stmui-ease-pop);
+}
+
+html.stmui-motion-full .stmui-tab-on .stmui-tab-icon .stmui-svg {
+    animation: stmui-pop 0.45s var(--stmui-ease-pop);
+}
+
+html.stmui-motion-full .stmui-tab-label {
+    transition: color 0.2s ease;
+}
+
+html.stmui-motion-full :is(.stmui-tab, .stmui-tile, .stmui-menu-row, .stmui-ab-btn, .stmui-ab-who, .stmui-theme-card, .stmui-row-btn, .stmui-done, .stmui-seg, .stmui-open, .stmui-single, #send_but, #options_button, #extensionsMenuButton) {
+    transition: transform 0.18s var(--stmui-ease), background-color 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+html.stmui-motion-full :is(.stmui-tab, .stmui-tile, .stmui-menu-row, .stmui-ab-btn, .stmui-theme-card, .stmui-row-btn, .stmui-done, .stmui-seg, .stmui-open, .stmui-single, #options_button, #extensionsMenuButton):active {
+    transform: scale(0.95);
+}
+
+html.stmui-motion-full .stmui-ab-who:not([disabled]):active {
+    transform: scale(0.98);
+}
+
+html.stmui-motion-full #send_but:active {
+    transform: scale(0.9);
+}
+
+/* The stop button and the send button pop back in when they swap places. */
+html.stmui-motion-full.stmui-chat #rightSendForm > :is(#mes_stop, #send_but) {
+    animation: stmui-pop-in 0.34s var(--stmui-ease-pop);
+}
+
+@keyframes stmui-pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.55);
+    }
+}
+
+html.stmui-motion-full.stmui-touch :is(.drawer-content, .popup, #character_popup) .menu_button {
+    transition: transform 0.16s var(--stmui-ease), background-color 0.16s ease;
+}
+
+html.stmui-motion-full.stmui-touch :is(.drawer-content, .popup, #character_popup) .menu_button:active {
+    transform: scale(0.94);
+}
+
+html.stmui-motion-full.stmui-shell #top-settings-holder .drawer-content.openDrawer {
+    animation: stmui-slide-in 0.34s var(--stmui-ease);
+}
+
+html.stmui-motion-full .stmui-ab-swap :is(.stmui-ab-text, .stmui-ab-avatar) {
+    animation: stmui-swap 0.32s var(--stmui-ease);
+}
+
+html.stmui-motion-full.stmui-chat #chat .mes.last_mes {
+    animation: stmui-mes-in 0.4s var(--stmui-ease);
+}
+
+html.stmui-motion-full .stmui-panel {
+    transition: transform 0.44s var(--stmui-ease-sheet), opacity 0.24s ease;
+}
+
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card) {
+    animation: stmui-rise 0.42s var(--stmui-ease) backwards;
+}
+
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(2) { animation-delay: 30ms; }
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(3) { animation-delay: 60ms; }
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(4) { animation-delay: 90ms; }
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(5) { animation-delay: 120ms; }
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(6) { animation-delay: 150ms; }
+html.stmui-motion-full .stmui-sheet-open :is(.stmui-tile, .stmui-theme-card):nth-child(n+7) { animation-delay: 180ms; }
+
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(-n+10) {
+    animation: stmui-rise 0.4s var(--stmui-ease) backwards;
+}
+
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(2) { animation-delay: 35ms; }
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(3) { animation-delay: 70ms; }
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(4) { animation-delay: 105ms; }
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(5) { animation-delay: 140ms; }
+html.stmui-motion-full #right-nav-panel.openDrawer #rm_print_characters_block > :nth-child(n+6) { animation-delay: 175ms; }
+
+html.stmui-motion-full.stmui-touch :is(#options, #extensionsMenu) {
+    animation: stmui-menu-in 0.32s var(--stmui-ease-sheet);
+}
+
+html.stmui-motion-full.stmui-touch dialog.popup[opening] {
+    animation: stmui-sheet-up 0.4s var(--stmui-ease-sheet);
+}
+
+html.stmui-motion-full body #toast-container > div {
+    animation: stmui-toast-in 0.34s var(--stmui-ease-pop);
+}
+
+/* -- Light ------------------------------------------------------------------- */
+
+html.stmui-motion-light .stmui-tab-indicator {
+    transition: transform 0.18s ease-out;
+}
+
+html.stmui-motion-light.stmui-shell #top-settings-holder .drawer-content.openDrawer,
+html.stmui-motion-light .stmui-ab-swap :is(.stmui-ab-text, .stmui-ab-avatar),
+html.stmui-motion-light.stmui-touch :is(#options, #extensionsMenu),
+html.stmui-motion-light.stmui-touch dialog.popup[opening] {
+    animation: stmui-fade 0.14s ease-out;
+}
+
+html.stmui-motion-light .stmui-panel {
+    transition: transform 0.18s ease-out, opacity 0.14s ease-out;
+}
+
+/* No glass in Light and Off: blur is the most expensive effect on phones. */
+html.stmui-motion-light,
+html.stmui-motion-off {
+    --blurStrength: 0 !important;
+}
+
+html:is(.stmui-motion-light, .stmui-motion-off) :is(.stmui-appbar, .stmui-tabbar, #form_sheld, #chat, #send_form) {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html.stmui-shell:is(.stmui-motion-light, .stmui-motion-off) :is(.stmui-appbar, .stmui-tabbar) {
+    background: var(--stmui-solid);
+}
+
+/* -- Off --------------------------------------------------------------------- */
+
+html.stmui-motion-off *:not(.fa-spin):not(.fa-spinner),
+html.stmui-motion-off *::before,
+html.stmui-motion-off *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html.stmui-on *:not(.fa-spin):not(.fa-spinner) {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* Theme switch: the new look grows out of the tapped card (see revealChange). */
+html.stmui-vt::view-transition-old(root),
+html.stmui-vt::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* ==========================================================================
+   Prompt editor (Presets → ✎ on a prompt)
+   ========================================================================== */
+
+/* A full page between the two bars, so Close and Save are never under the tabs. */
+html.stmui-shell #completion_prompt_manager_popup {
+    position: fixed !important;
+    inset: var(--topBarBlockSize) 0 auto 0 !important;
+    z-index: 3100 !important;
+    width: auto !important;
+    max-width: none !important;
+    height: var(--stmui-page-h) !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: var(--stmui-solid) !important;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+html.stmui-touch #completion_prompt_manager_popup :is(#completion_prompt_manager_popup_edit, #completion_prompt_manager_popup_inspect) {
+    box-sizing: border-box;
+    height: auto;
+    min-height: 100%;
+    padding: 4px 14px 0;
+}
+
+/* The app bar already says "Edit prompt". */
+html.stmui-shell #completion_prompt_manager_popup :is(#completion_prompt_manager_popup_edit, #completion_prompt_manager_popup_inspect) > h3 {
+    display: none;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry {
+    padding: 0;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form {
+    height: auto;
+    min-height: 100%;
+}
+
+/* Name gets a full row; the other settings sit in pairs. */
+html.stmui-touch #completion_prompt_manager_popup_edit .completion_prompt_manager_popup_entry_form > .flex-container.gap10px {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 12px;
+}
+
+html.stmui-touch #completion_prompt_manager_popup_edit .completion_prompt_manager_popup_entry_form > .flex-container.gap10px > :first-child {
+    grid-column: 1 / -1;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control {
+    min-width: 0;
+    margin-top: 14px;
+}
+
+/* Depth and Order are only made invisible for "Relative"; on a phone, drop the empty gap. */
+html.stmui-touch #completion_prompt_manager_popup :is(#completion_prompt_manager_depth_block, #completion_prompt_manager_order_block)[style*='hidden'] {
+    display: none;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control > label,
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control label[for="completion_prompt_manager_popup_entry_form_prompt"] {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    color: var(--stmui-muted);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control > .text_muted {
+    margin-top: 6px;
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_control :is(input.text_pole, select.text_pole, .select2-container) {
+    width: 100% !important;
+    margin: 0 !important;
+}
+
+/* The wrapping name box that stands in for SillyTavern's one-line input. */
+html.stmui-touch .stmui-prompt-name {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 50px;
+    margin: 0;
+    padding: 12px 14px;
+    overflow: hidden;
+    field-sizing: content;
+    resize: none;
+    font-size: 16px;
+    font-weight: 650;
+    line-height: 1.4;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-touch #completion_prompt_manager_popup #completion_prompt_manager_popup_entry_form_prompt {
+    min-height: 42dvh;
+    font-size: 15px;
+    line-height: 1.55;
+    resize: none;
+}
+
+/* Close, Reset and a big Save stay pinned to the bottom of the editor. */
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry .completion_prompt_manager_popup_entry_form_footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: flex;
+    gap: 10px;
+    margin: 16px -14px 0;
+    padding: 10px 14px 12px;
+    border-top: 1px solid var(--stmui-line);
+    background: var(--stmui-solid);
+}
+
+html.stmui-touch:not(.stmui-shell) #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer {
+    padding-bottom: calc(12px + var(--stmui-safe-bottom));
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer > .menu_button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 50px;
+    height: 50px;
+    margin: 0;
+    padding: 0;
+    border-radius: 15px;
+    font-size: 19px;
+}
+
+html.stmui-touch #completion_prompt_manager_popup .completion_prompt_manager_popup_entry_form_footer > #completion_prompt_manager_popup_entry_form_save {
+    flex: 1 1 auto;
+    width: auto;
+    border-color: transparent !important;
+    background: var(--stmui-accent) !important;
+    color: var(--stmui-on-accent) !important;
+}
+
+html.stmui-touch #completion_prompt_manager_popup_entry_form_save::after {
+    content: 'Save';
+    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+html.stmui-touch #completion_prompt_manager_popup #completion_prompt_manager_popup_close_button {
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    font-size: 18px;
+}
+
+/* Prompt list: names get two lines instead of being cut after a few words. */
+html.stmui-touch #completion_prompt_manager #completion_prompt_manager_list > li {
+    grid-template-columns: minmax(0, 1fr) auto 38px !important;
+    column-gap: 4px;
+    align-items: center;
+}
+
+html.stmui-touch #completion_prompt_manager #completion_prompt_manager_list li.completion_prompt_manager_prompt {
+    min-height: 52px;
+    margin-bottom: 6px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+    border-radius: 12px;
+}
+
+html.stmui-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt_name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    white-space: normal;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-touch #completion_prompt_manager .prompt_manager_prompt_controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+html.stmui-touch #completion_prompt_manager .prompt_manager_prompt_controls > span[class*='prompt-manager-'] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 32px;
+    height: 40px;
+    font-size: 16px;
+}
+
+/* An empty placeholder icon SillyTavern leaves in every row. */
+html.stmui-touch #completion_prompt_manager .prompt_manager_prompt_controls > span:not([class*='prompt-manager-']):empty {
+    display: none;
+}
+
+html.stmui-touch #completion_prompt_manager .prompt_manager_prompt_tokens {
+    font-size: 12.5px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Send button: launch effect
+   ========================================================================== */
+
+.stmui-send-fx {
+    position: fixed;
+    z-index: 4020;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.stmui-send-ring {
+    position: absolute;
+    top: -21px;
+    left: -21px;
+    box-sizing: border-box;
+    width: 42px;
+    height: 42px;
+    border: 2px solid var(--stmui-accent);
+    border-radius: 50%;
+    animation: stmui-send-ring 0.6s var(--stmui-ease) both;
+}
+
+.stmui-send-ring-2 {
+    border-width: 1.5px;
+    animation-delay: 0.09s;
+}
+
+.stmui-send-spark {
+    --a: calc(var(--i) * 60deg - 30deg);
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--stmui-accent);
+    animation: stmui-send-spark 0.55s var(--stmui-ease) both;
+}
+
+.stmui-send-plane {
+    position: absolute;
+    top: -11px;
+    left: -11px;
+    width: 22px;
+    height: 22px;
+    color: var(--stmui-on-accent);
+    filter: drop-shadow(0 0 4px color-mix(in srgb, var(--stmui-accent) 70%, transparent));
+    animation: stmui-send-plane 0.7s linear both;
+}
+
+.stmui-send-plane .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* The button's own plane steps out while the flying one leaves, then lands again. */
+html.stmui-chat #send_but.stmui-launch {
+    animation: stmui-send-squish 0.5s var(--stmui-ease-pop);
+}
+
+html.stmui-chat #send_but.stmui-launch::before {
+    animation: stmui-plane-return 0.7s var(--stmui-ease) both;
+}
+
+.stmui-send-fx-light .stmui-send-ring {
+    animation-duration: 0.35s;
+}
+
+.stmui-send-fx-light .stmui-send-plane {
+    animation-duration: 0.4s;
+}
+
+@keyframes stmui-send-ring {
+    from {
+        opacity: 0.9;
+        transform: scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: scale(2.2);
+    }
+}
+
+@keyframes stmui-send-spark {
+    from {
+        opacity: 1;
+        transform: rotate(var(--a)) translateX(16px) scale(1);
+    }
+
+    to {
+        opacity: 0;
+        transform: rotate(var(--a)) translateX(40px) scale(0.2);
+    }
+}
+
+/* A short wind-up, then the plane shoots up and away over the chat. */
+@keyframes stmui-send-plane {
+    0% {
+        opacity: 1;
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+    }
+
+    18% {
+        opacity: 1;
+        color: var(--stmui-on-accent);
+        transform: translate(-4px, 4px) rotate(-8deg) scale(0.9);
+        animation-timing-function: cubic-bezier(0.3, 0.15, 0.6, 1);
+    }
+
+    28% {
+        color: var(--stmui-accent);
+    }
+
+    100% {
+        opacity: 0;
+        color: var(--stmui-accent);
+        transform: translate(50px, -180px) rotate(12deg) scale(0.7);
+    }
+}
+
+@keyframes stmui-send-squish {
+    0% {
+        transform: scale(0.84);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@keyframes stmui-plane-return {
+    0%,
+    45% {
+        opacity: 0;
+        scale: 0.3;
+        translate: -10px 10px;
+    }
+
+    100% {
+        opacity: 1;
+        scale: 1;
+        translate: -1px 1px;
+    }
+}
+
+/* ==========================================================================
+   Phone features
+   ========================================================================== */
+
+/* Jump to the latest message. */
+.stmui-jump {
+    display: none;
+}
+
+html.stmui-on .stmui-jump {
+    position: absolute;
+    right: calc(14px + var(--stmui-safe-right));
+    bottom: calc(var(--stmui-form-h, 64px) + 12px);
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--stmui-line);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--stmui-surface) 94%, transparent);
+    color: var(--stmui-text);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translateY(14px) scale(0.8);
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.28s var(--stmui-ease-pop);
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.stmui-on .stmui-jump.stmui-jump-on {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+}
+
+html.stmui-on .stmui-jump:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-page-open .stmui-jump {
+    visibility: hidden;
+}
+
+.stmui-jump .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* Chat text size. */
+html[data-stmui-text='small'] {
+    --stmui-text-scale: 0.95;
+}
+
+html[data-stmui-text='large'] {
+    --stmui-text-scale: 1.2;
+}
+
+html[data-stmui-text='xl'] {
+    --stmui-text-scale: 1.36;
+}
+
+.stmui-text-seg {
+    display: flex;
+    margin: 0 4px;
+}
+
+.stmui-aa {
+    font-weight: 650;
+    line-height: 1;
+}
+
+.stmui-aa-small { font-size: 13px; }
+.stmui-aa-normal { font-size: 16px; }
+.stmui-aa-large { font-size: 19px; }
+.stmui-aa-xl { font-size: 23px; }
+
+/* Message menu: a destructive action at the end, in red. */
+.stmui-menu-row-danger,
+.stmui-menu-row-danger .stmui-menu-row-icon {
+    color: #ef6f6f;
+}
+
+/* ==========================================================================
+   Welcome screen: recent chats
+   ========================================================================== */
+
+html.stmui-chat .welcomePanel {
+    gap: 12px;
+}
+
+html.stmui-chat .welcomePanel .welcomeHeaderTitle {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+}
+
+html.stmui-chat .welcomePanel .welcomeHeaderLogo {
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+}
+
+html.stmui-chat .welcomePanel .welcomeHeaderVersionDisplay {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: var(--stmui-muted);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-chat .welcomePanel .welcomeHeaderTitle .mes_button {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border-radius: 12px;
+    font-size: 15px;
+    opacity: 0.8;
+}
+
+html.stmui-chat .welcomePanel .welcomeHeader {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    margin: 4px 0 2px;
+}
+
+html.stmui-chat .welcomePanel .recentChatsTitle {
+    font-size: 21px;
+    font-weight: 750;
+}
+
+/* Shortcuts become one row of chips that scrolls sideways if needed. */
+html.stmui-chat .welcomePanel .welcomeShortcuts {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    gap: 8px;
+    margin: 0 -4px;
+    padding: 0 4px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.stmui-chat .welcomePanel .welcomeShortcuts::-webkit-scrollbar {
+    display: none;
+}
+
+html.stmui-chat .welcomePanel .welcomeShortcuts .welcomeShortcutsSeparator {
+    display: none;
+}
+
+html.stmui-chat .welcomePanel .welcomeShortcuts .menu_button {
+    flex: 0 0 auto;
+    gap: 7px;
+    min-width: 0;
+    height: 38px;
+    margin: 0;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+html.stmui-chat .welcomePanel .welcomeShortcuts a span {
+    display: inline;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* Each chat is a card: avatar, then name and date, the last line, then stats and actions. */
+html.stmui-chat .welcomeRecent .recentChatList .recentChat {
+    display: grid;
+    grid-template-areas:
+        'avatar name date'
+        'avatar msg msg'
+        'avatar stats actions';
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    margin: 0;
+    padding: 12px 10px 8px 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 18px;
+    background: var(--stmui-raised);
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat.hidden {
+    display: none;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat:hover {
+    background: var(--stmui-raised);
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-chat .welcomeRecent .recentChat :is(.recentChatInfo, .chatNameContainer, .chatMessageContainer) {
+    display: contents;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat > .avatar {
+    grid-area: avatar;
+    align-self: start;
+    width: 52px;
+    height: 52px;
+    min-width: 52px;
+    margin: 0;
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+html.stmui-chat .welcomeRecent .recentChat > .avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Character name on top, the chat's own name under it. */
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatNameContainer .chatName {
+    grid-area: name;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatName > :is(strong, span:last-of-type) {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatName > strong {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatName > span:first-of-type {
+    display: none;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatName > span:last-of-type {
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatDate {
+    grid-area: date;
+    align-self: start;
+    padding-top: 2px;
+    color: var(--stmui-muted);
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatMessageContainer .chatMessage {
+    grid-area: msg;
+    margin-top: 5px;
+    color: color-mix(in srgb, var(--stmui-text) 82%, transparent);
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatStats {
+    grid-area: stats;
+    align-self: center;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--stmui-muted);
+    font-size: 12px;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatStats .counterBlock {
+    align-items: center;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatActions {
+    grid-area: actions;
+    gap: 2px;
+    margin-top: 4px;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .chatActions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--stmui-muted);
+    font-size: 15px;
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatActions button:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatActions .pinChat.active {
+    color: var(--stmui-accent);
+}
+
+html.stmui-chat .welcomeRecent .recentChat .chatActions .deleteChat:active {
+    color: #ef6f6f;
+}
+
+/* Pinned chats get a small badge on the avatar. */
+html.stmui-chat .welcomeRecent .recentChatList .recentChat .recentChatPinned {
+    top: 8px;
+    left: 48px;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--stmui-raised);
+    border-radius: 50%;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+    font-size: 9px;
+    opacity: 1;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .showMoreChats {
+    width: auto;
+    height: 40px;
+    margin: 2px auto 0;
+    padding: 0 22px;
+    border-radius: 999px;
+}
+
+/* ==========================================================================
+   Personas
+   ========================================================================== */
+
+html.stmui-touch .stmui-persona-tabs {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 4px 0 12px;
+}
+
+.stmui-persona-tabs .stmui-seg {
+    min-width: 0;
+    padding: 0 10px;
+}
+
+.stmui-persona-tabs .stmui-seg-text {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+#persona-management-block.stmui-persona-split:not(.stmui-persona-edit) > .persona_management_right_column,
+#persona-management-block.stmui-persona-split.stmui-persona-edit > .persona_management_left_column {
+    display: none !important;
+}
+
+html.stmui-touch #persona-management-block {
+    flex-direction: column;
+    flex-wrap: nowrap;
+}
+
+html.stmui-touch #persona-management-block > div {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Toolbar: Create, search and sort, then pages and the grid switch. */
+html.stmui-touch .persona_management_left_column > .flex-container:first-child {
+    display: grid !important;
+    grid-template-areas:
+        'create search sort'
+        'pages pages grid';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+}
+
+html.stmui-touch #create_dummy_persona {
+    grid-area: create;
+    margin: 0;
+}
+
+html.stmui-touch #persona_search_bar {
+    grid-area: search;
+    width: 100%;
+    min-width: 0;
+}
+
+html.stmui-touch #persona_sort_order {
+    grid-area: sort;
+    width: auto;
+    min-width: 76px;
+}
+
+html.stmui-touch #persona_pagination_container {
+    grid-area: pages;
+    min-width: 0;
+}
+
+html.stmui-touch #persona_grid_toggle {
+    grid-area: grid;
+    margin: 0;
+}
+
+html.stmui-touch #persona_pagination_container .paginationjs {
+    flex-wrap: nowrap;
+    min-width: 0;
+}
+
+html.stmui-touch #persona_pagination_container .paginationjs-nav {
+    white-space: nowrap;
+    font-size: 13px;
+}
+
+/* Persona list: one card per persona; the active one is highlighted. */
+html.stmui-touch #user_avatar_block:not(.gridView) .avatar-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0 0 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 16px;
+    background: var(--stmui-raised);
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.stmui-touch #user_avatar_block .avatar-container:active {
+    background: var(--stmui-raised-2);
+}
+
+html.stmui-touch #user_avatar_block .avatar-container.selected {
+    border-color: color-mix(in srgb, var(--stmui-accent) 70%, transparent);
+    background: color-mix(in srgb, var(--stmui-accent) 13%, var(--stmui-raised));
+}
+
+html.stmui-touch #user_avatar_block:not(.gridView) .avatar-container .avatar {
+    flex: 0 0 auto;
+    width: 52px;
+    height: 52px;
+    margin: 0;
+}
+
+html.stmui-touch #user_avatar_block:not(.gridView) .avatar-container .avatar img {
+    width: 52px;
+    height: 52px;
+    object-fit: cover;
+}
+
+html.stmui-touch #user_avatar_block .avatar-container .ch_name {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+html.stmui-touch #user_avatar_block:not(.gridView) .avatar-container .ch_description {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+    font-size: 13.5px;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+/* Current persona: big name with its picture, then the tools in an even grid. */
+html.stmui-touch #persona_controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+html.stmui-touch #persona_controls .stmui-persona-face {
+    flex: 0 0 auto;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--stmui-raised-2);
+    overflow: hidden;
+}
+
+html.stmui-touch #persona_controls .stmui-persona-face img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+html.stmui-touch #persona_controls #your_name {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    color: var(--stmui-text);
+    font-size: 22px;
+    font-weight: 750;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    opacity: 1;
+}
+
+html.stmui-touch #persona_controls .persona_controls_buttons_block {
+    display: grid;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+}
+
+html.stmui-touch #persona_controls .persona_controls_buttons_block .menu_button {
+    width: auto;
+    height: 46px;
+    margin: 0;
+}
+
+html.stmui-touch #persona_controls > label {
+    flex: 1 0 100%;
+}
+
+html.stmui-touch #persona_connections_buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+html.stmui-touch #persona_connections_buttons .menu_button {
+    justify-content: center;
+    min-width: 0;
+    margin: 0;
+    padding: 0 8px;
+}
+
+html.stmui-touch #persona_connections_buttons .menu_button > div {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+html.stmui-touch #persona_description {
+    min-height: 32dvh;
+}
+
+/* ==========================================================================
+   Home button (back to Recent chats)
+   ========================================================================== */
+
+.stmui-ab-home[hidden],
+.stmui-ab-page .stmui-ab-home {
+    display: none;
+}
+
+.stmui-ab-home {
+    margin-right: -6px;
+}
+
+/* ==========================================================================
+   Notifications
+   ========================================================================== */
+
+html.stmui-on body #toast-container {
+    margin-top: 0 !important;
+}
+
+html.stmui-toasts body #toast-container > div.toast {
+    --stmui-t-color: var(--stmui-accent);
+    position: relative;
+    box-sizing: border-box;
+    min-height: 56px;
+    padding: 12px 40px 12px 56px !important;
+    border: 1px solid color-mix(in srgb, var(--stmui-t-color) 35%, var(--stmui-line));
+    border-radius: 16px;
+    background: color-mix(in srgb, var(--stmui-t-color) 10%, var(--stmui-solid)) !important;
+    background-image: none !important;
+    color: var(--stmui-text) !important;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    font-size: 14.5px;
+    line-height: 1.4;
+    text-shadow: none;
+    opacity: 1;
+    overflow: hidden;
+    touch-action: pan-y;
+}
+
+html.stmui-toasts body #toast-container > div.toast.toast-success { --stmui-t-color: #4fb37a; }
+html.stmui-toasts body #toast-container > div.toast.toast-info { --stmui-t-color: #56a3e0; }
+html.stmui-toasts body #toast-container > div.toast.toast-warning { --stmui-t-color: #e6a23c; }
+html.stmui-toasts body #toast-container > div.toast.toast-error { --stmui-t-color: #e5574f; }
+
+/* Icon in a soft tile on the left. */
+html.stmui-toasts body #toast-container > .toast::before {
+    content: '';
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--stmui-t-color) 22%, transparent);
+}
+
+html.stmui-toasts body #toast-container > .toast::after {
+    content: '';
+    position: absolute;
+    top: 19px;
+    left: 19px;
+    width: 18px;
+    height: 18px;
+    background: var(--stmui-t-color);
+    -webkit-mask: var(--stmui-t-icon) center / contain no-repeat;
+    mask: var(--stmui-t-icon) center / contain no-repeat;
+}
+
+html.stmui-toasts body #toast-container > .toast .toast-title {
+    margin-bottom: 2px;
+    color: var(--stmui-text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+html.stmui-toasts body #toast-container > .toast .toast-message {
+    color: color-mix(in srgb, var(--stmui-text) 85%, transparent);
+    overflow-wrap: anywhere;
+}
+
+html.stmui-toasts body #toast-container > .toast .toast-message a {
+    color: var(--stmui-t-color);
+}
+
+html.stmui-toasts body #toast-container > .toast .toast-close-button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    color: var(--stmui-muted);
+    font-size: 20px;
+    text-shadow: none;
+    opacity: 1;
+}
+
+html.stmui-toasts body #toast-container > .toast .toast-progress {
+    height: 3px;
+    background: var(--stmui-t-color);
+    opacity: 0.8;
+}
+
+/* ==========================================================================
+   Picture viewer
+   ========================================================================== */
+
+.stmui-viewer {
+    --stmui-viewer-fade: 1;
+    position: fixed;
+    inset: 0;
+    z-index: 5000;
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #fff;
+    overflow: hidden;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.stmui-viewer::backdrop {
+    background: transparent;
+}
+
+.stmui-viewer.stmui-viewer-open {
+    opacity: 1;
+}
+
+.stmui-viewer::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.94);
+    opacity: var(--stmui-viewer-fade);
+}
+
+.stmui-viewer-stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.stmui-viewer-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    transform-origin: center center;
+    will-change: transform;
+    -webkit-user-drag: none;
+    pointer-events: none;
+}
+
+.stmui-viewer-open .stmui-viewer-img {
+    animation: stmui-viewer-in 0.32s var(--stmui-ease);
+}
+
+@keyframes stmui-viewer-in {
+    from {
+        opacity: 0;
+        scale: 0.86;
+    }
+}
+
+.stmui-viewer-top,
+.stmui-viewer-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.stmui-viewer-top {
+    top: 0;
+    padding: calc(10px + var(--stmui-safe-top, 0px)) 10px 24px 18px;
+    background: linear-gradient(rgba(0, 0, 0, 0.6), transparent);
+}
+
+.stmui-viewer-bar {
+    bottom: 0;
+    justify-content: center;
+    padding: 24px 10px calc(14px + var(--stmui-safe-bottom, 0px));
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+
+.stmui-viewer-bare .stmui-viewer-top {
+    opacity: 0;
+    transform: translateY(-12px);
+    pointer-events: none;
+}
+
+.stmui-viewer-bare .stmui-viewer-bar {
+    opacity: 0;
+    transform: translateY(12px);
+    pointer-events: none;
+}
+
+.stmui-viewer-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stmui-viewer-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stmui-viewer-btn:active {
+    background: rgba(255, 255, 255, 0.28);
+    transform: scale(0.92);
+}
+
+.stmui-viewer-bar .stmui-viewer-btn {
+    margin: 0 6px;
+}
+
+.stmui-viewer-btn .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+html.stmui-motion-off .stmui-viewer,
+html.stmui-motion-off .stmui-viewer-img {
+    transition: none !important;
+    animation: none !important;
+}
+
+/* Menu rows with a short explanation under the label. */
+.stmui-menu-row .stmui-row-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 0;
+}
+
+.stmui-menu-row .stmui-row-text > span {
+    font-weight: 600;
+}
+
+.stmui-menu-row .stmui-row-text > small {
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+/* ==========================================================================
+   Full-screen message editor
+   ========================================================================== */
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) {
+    position: fixed !important;
+    inset: var(--topBarBlockSize) 0 var(--stmui-bottom) 0;
+    z-index: 3300;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: auto;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 10px calc(12px + var(--stmui-safe-right)) 0 calc(12px + var(--stmui-safe-left));
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: var(--stmui-solid) !important;
+    box-shadow: none !important;
+    content-visibility: visible;
+    animation: stmui-fade 0.18s ease-out;
+}
+
+/* Nothing else from the chat peeks around the editor. */
+html.stmui-chat.stmui-editing #form_sheld,
+html.stmui-chat.stmui-editing .stmui-jump {
+    visibility: hidden;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) :is(.mesAvatarWrapper, .swipe_left, .swipeRightBlock, .for_checkbox, .del_checkbox) {
+    display: none !important;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) > .mes_block {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+}
+
+/* Lay the name, the text box and the buttons out top to bottom. */
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .ch_name {
+    display: contents;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .ch_name > .flex-container {
+    flex: 0 0 auto;
+    order: 0;
+    margin-bottom: 8px;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_text {
+    display: flex;
+    flex: 1 1 auto;
+    order: 2;
+    min-height: 0;
+    padding: 0;
+}
+
+html.stmui-chat.stmui-editing #chat #curEditTextarea {
+    flex: 1 1 auto;
+    box-sizing: border-box;
+    width: 100%;
+    height: auto !important;
+    min-height: 0;
+    max-height: none !important;
+    margin: 0;
+    padding: 14px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 16px;
+    background: var(--stmui-raised);
+    font-size: calc(var(--mainFontSize) * var(--stmui-text-scale, 1.07));
+    line-height: 1.6;
+    resize: none;
+    field-sizing: fixed;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_reasoning_details {
+    order: 1;
+    max-height: 30%;
+    overflow: auto;
+}
+
+/* Buttons sit at the bottom, above the keyboard: Cancel, tools, then a big Save. */
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons {
+    position: static;
+    order: 9;
+    display: flex !important;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 6px;
+    margin: 10px calc(-12px - var(--stmui-safe-right)) 0 calc(-12px - var(--stmui-safe-left));
+    padding: 10px calc(12px + var(--stmui-safe-right)) 10px calc(12px + var(--stmui-safe-left));
+    border-top: 1px solid var(--stmui-line);
+    background: var(--stmui-solid);
+}
+
+/* Tools share the first row; Cancel and Save share the second. */
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .menu_button {
+    flex: 1 1 calc(20% - 6px);
+    /* SillyTavern dims these to half strength; on the editor page they are the main controls. */
+    opacity: 1;
+    filter: none;
+    width: auto;
+    height: 44px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 14px;
+    font-size: 17px;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .mes_edit_cancel {
+    order: 50;
+    flex: 1 1 40%;
+    height: 48px;
+    gap: 6px;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .mes_edit_done {
+    order: 99;
+    flex: 1 1 40%;
+    height: 48px;
+    gap: 8px;
+    border-color: transparent !important;
+    background: var(--stmui-accent) !important;
+    color: var(--stmui-on-accent) !important;
+}
+
+html.stmui-chat.stmui-editing #chat .mes_edit_buttons .mes_edit_done::after,
+html.stmui-chat.stmui-editing #chat .mes_edit_buttons .mes_edit_cancel::after {
+    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-size: 15px;
+    font-weight: 650;
+}
+
+html.stmui-chat.stmui-editing #chat .mes_edit_buttons .mes_edit_done::after {
+    content: var(--stmui-l-save, 'Save');
+}
+
+html.stmui-chat.stmui-editing #chat .mes_edit_buttons .mes_edit_cancel::after {
+    content: var(--stmui-l-cancel, 'Cancel');
+}
+
+html.stmui-chat.stmui-editing #chat .mes_edit_buttons .mes_edit_delete {
+    color: #ef6f6f;
+}
+
+/* ==========================================================================
+   Long chats: skip drawing messages that are far off screen
+   ========================================================================== */
+
+html.stmui-on.stmui-fast-chat #chat > .mes:not(.last_mes):not(:has(#curEditTextarea)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 260px;
+}
+
+/* ==========================================================================
+   App bar extras: quick switch and find a setting
+   ========================================================================== */
+
+.stmui-ab-quick[hidden],
+.stmui-ab-search[hidden] {
+    display: none;
+}
+
+.stmui-ab-quick {
+    color: var(--stmui-accent);
+}
+
+/* ==========================================================================
+   Connection banner
+   ========================================================================== */
+
+.stmui-banner {
+    position: fixed;
+    top: calc(var(--topBarBlockSize, 56px) + 8px);
+    left: calc(10px + var(--stmui-safe-left, 0px));
+    right: calc(10px + var(--stmui-safe-right, 0px));
+    z-index: 4030;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 12px 12px 14px;
+    border: 1px solid color-mix(in srgb, #e5574f 45%, var(--stmui-line));
+    border-radius: 16px;
+    background: color-mix(in srgb, #e5574f 14%, var(--stmui-solid));
+    color: var(--stmui-text);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    animation: stmui-toast-in 0.3s var(--stmui-ease-pop);
+}
+
+.stmui-banner-ok {
+    border-color: color-mix(in srgb, #4fb37a 45%, var(--stmui-line));
+    background: color-mix(in srgb, #4fb37a 14%, var(--stmui-solid));
+}
+
+.stmui-banner-out {
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.stmui-banner-icon {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    color: #ef7a72;
+}
+
+.stmui-banner-ok .stmui-banner-icon {
+    color: #4fb37a;
+}
+
+.stmui-banner-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 14px;
+    line-height: 1.35;
+}
+
+.stmui-banner-text small {
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+}
+
+.stmui-banner-btn {
+    flex: 0 0 auto;
+    height: 38px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--stmui-text);
+    color: var(--stmui-surface);
+    font: inherit;
+    font-weight: 650;
+    cursor: pointer;
+}
+
+/* ==========================================================================
+   Choice sheets, setting search, steps, what's new
+   ========================================================================== */
+
+.stmui-choice-search {
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    height: 46px;
+    margin: 0 4px 10px !important;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+.stmui-choice-img {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: var(--stmui-raised-2);
+}
+
+.stmui-choice-on {
+    background: color-mix(in srgb, var(--stmui-accent) 12%, transparent);
+}
+
+.stmui-menu-row[hidden] {
+    display: none;
+}
+
+.stmui-flash {
+    border-radius: 12px;
+    animation: stmui-flash 1.8s ease-out;
+}
+
+@keyframes stmui-flash {
+    0%,
+    30% {
+        background-color: color-mix(in srgb, var(--stmui-accent) 30%, transparent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--stmui-accent) 60%, transparent);
+    }
+}
+
+.stmui-steps {
+    padding: 0 6px;
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.stmui-steps p {
+    margin: 0 0 10px;
+}
+
+.stmui-news {
+    margin: 0 4px 6px;
+    padding-left: 22px;
+    font-size: 14.5px;
+    line-height: 1.5;
+}
+
+.stmui-news li {
+    margin-bottom: 6px;
+}
+
+/* ==========================================================================
+   Installed app and right-to-left languages
+   ========================================================================== */
+
+/* Opened from the home screen there is no browser bar; respect the status bar area. */
+html.stmui-standalone {
+    --stmui-safe-top: env(safe-area-inset-top, 0px);
+}
+
+html.stmui-rtl :is(.stmui-appbar, .stmui-tabbar, .stmui-panel, .stmui-banner, .stmui-viewer-top, .stmui-viewer-bar) {
+    direction: rtl;
+}
+
+html.stmui-rtl .stmui-tab-indicator {
+    left: auto;
+    right: var(--stmui-safe-right);
+    transform: translateX(calc(var(--stmui-tab-index, 0) * -100%));
+}
+
+html.stmui-rtl :is(.stmui-ab-back, .stmui-menu-row-go) .stmui-svg,
+html.stmui-rtl .stmui-ab-back .stmui-svg {
+    transform: scaleX(-1);
+}
+
+html.stmui-rtl .stmui-news {
+    padding-right: 22px;
+    padding-left: 0;
+}
+
+html.stmui-chat.stmui-editing #chat .mes:has(#curEditTextarea) .mes_edit_buttons .menu_button.disabled {
+    opacity: 0.35;
+}
+
+/* ==========================================================================
+   Translate chat
+   ========================================================================== */
+
+.stmui-banner.stmui-banner-info {
+    border-color: color-mix(in srgb, #56a3e0 45%, var(--stmui-line));
+    background: color-mix(in srgb, #56a3e0 14%, var(--stmui-solid));
+}
+
+.stmui-banner-info .stmui-banner-icon {
+    color: #56a3e0;
+}
+
+.stmui-banner.stmui-banner-info.stmui-banner-ok {
+    border-color: color-mix(in srgb, #4fb37a 45%, var(--stmui-line));
+    background: color-mix(in srgb, #4fb37a 14%, var(--stmui-solid));
+}
+
+.stmui-banner-info.stmui-banner-ok .stmui-banner-icon {
+    color: #4fb37a;
+}
+
+.stmui-banner-text small[hidden],
+.stmui-banner-btn[hidden] {
+    display: none;
+}
+
+/* The translate button glows while the chat is shown in another language. */
+.stmui-ab-btn.stmui-ab-on {
+    background: var(--stmui-accent-soft);
+    color: var(--stmui-accent);
+}
+
+/* The language one tap translates to, as a small tag on the button. */
+.stmui-ab-translate {
+    position: relative;
+}
+
+.stmui-ab-badge {
+    position: absolute;
+    right: 1px;
+    bottom: 3px;
+    min-width: 16px;
+    padding: 0 3px;
+    border-radius: 6px;
+    background: var(--stmui-solid);
+    border: 1px solid var(--stmui-line);
+    color: inherit;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 13px;
+    text-align: center;
+    pointer-events: none;
+}
+
+.stmui-ab-badge[hidden] {
+    display: none;
+}
+
+/* ==========================================================================
+   Characters list (html.stmui-charpage)
+   ========================================================================== */
+
+/* The search box is always there, not behind a toggle. */
+html.stmui-charpage #form_character_search_form {
+    display: block !important;
+    position: relative;
+}
+
+html.stmui-charpage #rm_button_search {
+    display: none !important;
+}
+
+html.stmui-charpage #character_search_bar {
+    box-sizing: border-box;
+    width: 100%;
+    height: 46px;
+    padding-left: 42px;
+    background-image: var(--stmui-search-icon);
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 18px 18px;
+    font-size: 16px;
+}
+
+/* Favorites: round avatars with names, in one row that scrolls sideways. */
+html.stmui-charpage #HotSwapWrapper,
+html.stmui-charpage #CharListButtonAndHotSwaps {
+    height: auto !important;
+    max-height: none !important;
+}
+
+html.stmui-charpage #HotSwapWrapper .hotswap {
+    justify-content: flex-start !important;
+    height: auto !important;
+    max-height: none !important;
+    flex-wrap: nowrap;
+    gap: 12px;
+    padding: 2px 2px 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.stmui-charpage #HotSwapWrapper .hotswap::-webkit-scrollbar {
+    display: none;
+}
+
+html.stmui-charpage #HotSwapWrapper .hotswap .avatar {
+    position: relative;
+    flex: 0 0 auto;
+    flex-direction: column;
+    width: 58px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin-bottom: 0;
+    overflow: visible;
+    background: none;
+}
+
+html.stmui-charpage #HotSwapWrapper .hotswap .avatar img {
+    width: 52px;
+    height: 52px;
+    border: 2px solid var(--stmui-accent);
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+html.stmui-charpage .stmui-cap {
+    display: block;
+    flex: 0 0 auto;
+    max-width: 58px;
+    margin-top: 4px;
+    overflow: hidden;
+    color: var(--stmui-muted);
+    font-size: 11.5px;
+    line-height: 1.2;
+    text-align: center;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* One row for the tool buttons and the sort menu. */
+html.stmui-charpage #rm_button_bar {
+    flex-wrap: nowrap;
+}
+
+html.stmui-charpage #rm_button_bar > .menu_button,
+html.stmui-charpage #rm_buttons_container > .menu_button {
+    flex: 0 0 auto;
+    width: 40px;
+    height: 42px;
+}
+
+html.stmui-charpage #character_sort_order {
+    flex: 1 1 auto;
+    min-width: 76px;
+    height: 42px;
+}
+
+/* Grid view (SillyTavern's grid button): three big cards per row. */
+html.stmui-charpage body.charListGrid #rm_print_characters_block {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    gap: 10px;
+    padding-right: 22px;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    flex-direction: column;
+    align-items: center;
+    width: auto !important;
+    max-width: none;
+    min-height: 0;
+    margin: 0;
+    padding: 8px 6px 10px;
+    border-radius: 16px;
+    text-align: center;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 1;
+    margin: 0;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .character_select_container,
+html.stmui-charpage body.charListGrid #rm_print_characters_block .group_select_container {
+    align-self: stretch;
+    width: 100%;
+    margin-top: 6px;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .ch_name {
+    display: block;
+    overflow: hidden;
+    font-size: 13.5px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block :is(.ch_description, .tags, .ch_additional_info) {
+    display: none !important;
+}
+
+/* A–Z strip on the right edge of the list. */
+html.stmui-charpage #rm_characters_block {
+    position: relative;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block {
+    padding-right: 20px;
+}
+
+.stmui-az {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    max-height: 62%;
+    padding: 6px 2px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-surface) 70%, transparent);
+    transform: translateY(-40%);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.stmui-az span {
+    display: block;
+    min-width: 16px;
+    padding: 1px 2px;
+    color: var(--stmui-accent);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.stmui-az-bubble {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 20px;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+    font-size: 34px;
+    font-weight: 800;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+    transition: opacity 0.15s ease, transform 0.2s var(--stmui-ease-pop);
+    pointer-events: none;
+}
+
+.stmui-az-bubble.stmui-az-bubble-on {
+    opacity: 0.95;
+    transform: translate(-50%, -50%) scale(1);
+}
+
+/* ==========================================================================
+   Character card: big avatar, labeled tools, tabs
+   ========================================================================== */
+
+html.stmui-charpage #avatar-and-name-block {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+html.stmui-charpage #avatar_div {
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+html.stmui-charpage #avatar_div_div,
+html.stmui-charpage #avatar_div_div img {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+}
+
+html.stmui-charpage #avatar_div_div {
+    margin: 4px auto 0;
+    box-shadow: 0 0 0 3px var(--stmui-accent-soft), 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+html.stmui-charpage #avatar_div .stmui-hero-name {
+    align-self: stretch;
+    max-width: 100%;
+    color: var(--stmui-text);
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.2;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+html.stmui-charpage .stmui-hero-name[hidden] {
+    display: none;
+}
+
+/* SillyTavern's own small name tab is not needed while the card is open. */
+html.stmui-charpage #right-nav-panel:has(#rm_ch_create_block:not([style*="none"])) #rm_PinAndTabs {
+    display: none;
+}
+
+html.stmui-charpage #avatar_controls {
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+}
+
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+}
+
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button {
+    flex-direction: column;
+    gap: 4px;
+    width: auto;
+    height: 60px;
+    margin: 0;
+    border-radius: 14px;
+    font-size: 18px;
+}
+
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button[style*="none"],
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block > .displayNone {
+    display: none !important;
+}
+
+html.stmui-charpage .stmui-btn-label {
+    font-family: var(--mainFontFamily, system-ui, sans-serif);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+html.stmui-charpage #avatar_controls > label {
+    width: 100%;
+}
+
+html.stmui-charpage .stmui-card-tabs {
+    display: flex;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 12px 0 8px;
+}
+
+html.stmui-charpage .stmui-card-tabs .stmui-seg {
+    min-width: 0;
+    padding: 0 6px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* Only the chosen tab's section is shown, and its text box gets the room. */
+html.stmui-charpage #form_create.stmui-ctab-desc :is(#firstMessageWrapper, #spoiler_free_desc, #creators_note_desc_hidden, #tags_div),
+html.stmui-charpage #form_create.stmui-ctab-greet :is(#descriptionWrapper, #spoiler_free_desc, #creators_note_desc_hidden, #tags_div),
+html.stmui-charpage #form_create.stmui-ctab-notes :is(#descriptionWrapper, #firstMessageWrapper) {
+    display: none !important;
+}
+
+html.stmui-charpage #form_create :is(#description_textarea, #firstmessage_textarea) {
+    min-height: 46dvh;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+html.stmui-charpage #form_create.stmui-ctab-notes #spoiler_free_desc .inline-drawer-content {
+    display: block !important;
+}
+
+/* ==========================================================================
+   Recent chats: search, headings, swipe hints
+   ========================================================================== */
+
+html.stmui-chat .stmui-recent-search {
+    box-sizing: border-box;
+    width: 100%;
+    height: 44px;
+    margin: 0 0 8px;
+    padding-left: 42px;
+    border-radius: 14px;
+    background-image: var(--stmui-search-icon);
+    background-repeat: no-repeat;
+    background-position: 14px center;
+    background-size: 18px 18px;
+    font-size: 16px;
+}
+
+html.stmui-chat .stmui-recent-heading {
+    margin: 6px 4px 0;
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList.stmui-searching .stmui-recent-heading,
+html.stmui-chat .welcomeRecent .recentChatList.stmui-searching .showMoreChats {
+    display: none;
+}
+
+/* While searching, every chat counts, including the ones folded under "show more". */
+html.stmui-chat .welcomeRecent .recentChatList .recentChat.hidden.stmui-match {
+    display: grid;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat.stmui-nomatch {
+    display: none;
+}
+
+html.stmui-chat .stmui-recent-empty {
+    margin: 10px 4px;
+    color: var(--stmui-muted);
+    text-align: center;
+}
+
+html.stmui-chat .stmui-recent-empty[hidden] {
+    display: none;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList {
+    position: relative;
+}
+
+html.stmui-chat .welcomeRecent .recentChatList .recentChat {
+    z-index: 1;
+}
+
+.stmui-swipe-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    padding: 0 22px;
+    border-radius: 18px;
+    color: #fff;
+    font-weight: 700;
+    opacity: 0.55;
+    transition: opacity 0.15s ease;
+}
+
+.stmui-swipe-hint.stmui-swipe-ready {
+    opacity: 1;
+}
+
+.stmui-swipe-pin {
+    justify-content: flex-start;
+    background: var(--stmui-accent);
+}
+
+.stmui-swipe-delete {
+    justify-content: flex-end;
+    background: #d9534f;
+}
+
+.stmui-swipe-hint .stmui-svg {
+    width: 22px;
+    height: 22px;
+}
+
+/* ==========================================================================
+   Chat history: date headings
+   ========================================================================== */
+
+html.stmui-touch #select_chat_div .stmui-date-heading {
+    margin: 10px 4px 4px;
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+html.stmui-touch #select_chat_div .stmui-date-heading:first-child {
+    margin-top: 2px;
+}
+
+html.stmui-touch #select_chat_search {
+    height: 44px;
+    border-radius: 14px;
+    font-size: 16px;
+}
+
+/* ==========================================================================
+   Search everything
+   ========================================================================== */
+
+.stmui-search-field {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-sizing: border-box;
+    width: calc(100% - 8px);
+    height: 48px;
+    margin: 0 4px 12px;
+    padding: 0 16px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 16px;
+    background: var(--stmui-raised);
+    color: var(--stmui-muted);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.stmui-search-field .stmui-svg {
+    flex: 0 0 auto;
+    width: 19px;
+    height: 19px;
+}
+
+.stmui-search-field span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.stmui-search-results .stmui-menu-heading:first-child {
+    margin-top: 2px;
+}
+
+/* ==========================================================================
+   Characters list, take two: one clean row of controls and picture cards
+   ========================================================================== */
+
+/* SillyTavern's rows of buttons are replaced by the toolbar below; they stay in the page to do the work. */
+html.stmui-charpage #rm_button_bar,
+html.stmui-charpage #form_character_search_form,
+html.stmui-charpage #charListGridToggle,
+html.stmui-charpage #bulkEditButton {
+    display: none !important;
+}
+
+/* The name of the current character and the "list" button repeat what the page already shows. */
+html.stmui-charpage #right-nav-panel:has(#rm_characters_block:not([style*="none"])) #rm_PinAndTabs,
+html.stmui-charpage #right-nav-panel:has(#rm_characters_block:not([style*="none"])) #rm_button_characters {
+    display: none !important;
+}
+
+/* No favorites: no empty row. */
+html.stmui-charpage #CharListButtonAndHotSwaps:not(:has(.hotswap .avatar)):has(#rm_button_characters) {
+    min-height: 0;
+}
+
+html.stmui-charpage #right-nav-panel:has(#rm_characters_block:not([style*="none"])) #CharListButtonAndHotSwaps:not(:has(.hotswap .avatar)) {
+    display: none !important;
+}
+
+html.stmui-charpage #CharListButtonAndHotSwaps {
+    margin: 0 0 4px;
+}
+
+.stmui-char-toolbar {
+    display: none;
+}
+
+html.stmui-charpage .stmui-char-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 2px 0 8px;
+}
+
+html.stmui-charpage .stmui-ctool-search {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html.stmui-charpage .stmui-ctool-search #character_search_bar {
+    display: block;
+    margin: 0;
+    border-radius: 999px;
+}
+
+html.stmui-charpage .stmui-ctool {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid var(--stmui-line);
+    border-radius: 50%;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html.stmui-charpage .stmui-ctool:active {
+    background: var(--stmui-raised-2);
+    transform: scale(0.94);
+}
+
+html.stmui-charpage .stmui-ctool .stmui-svg {
+    width: 20px;
+    height: 20px;
+}
+
+html.stmui-charpage .stmui-ctool-add {
+    border-color: transparent;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+}
+
+/* Filters: one slim row of small pills. */
+html.stmui-charpage .rm_tag_controls {
+    margin: 0 0 6px;
+}
+
+html.stmui-charpage .rm_tag_filter .tag {
+    min-height: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0 11px;
+    border: 1px solid var(--stmui-line) !important;
+    font-size: 13px;
+}
+
+html.stmui-charpage .rm_tag_controls .tags {
+    gap: 6px;
+}
+
+/* Page controls go under the list, and only when there is more than one page. */
+html.stmui-charpage #rm_characters_block {
+    display: flex !important;
+    flex-direction: column;
+}
+
+html.stmui-charpage #rm_characters_block[style*="none"] {
+    display: none !important;
+}
+
+html.stmui-charpage #rm_print_characters_pagination {
+    order: 3;
+    justify-content: center;
+    min-height: 40px;
+    margin: 6px 0 2px;
+}
+
+html.stmui-charpage #rm_characters_block.stmui-one-page #rm_print_characters_pagination {
+    display: none !important;
+}
+
+html.stmui-charpage #rm_print_characters_block {
+    order: 2;
+}
+
+/* -- Grid: the picture is the card, the name sits on a soft fade ---------- */
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 2px 22px 12px 0;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 4;
+    width: auto !important;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 16px;
+    background: var(--stmui-raised);
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    aspect-ratio: auto;
+    margin: 0;
+    border-radius: 0;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    object-fit: cover;
+    object-position: center 20%;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    position: absolute;
+    inset: auto 0 0 0;
+    width: auto;
+    margin: 0;
+    padding: 28px 8px 8px;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .ch_name {
+    color: #fff;
+    font-size: 13px;
+    font-weight: 700;
+    text-align: left;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* Favorites get a small star in the corner; the chat you are in gets an accent ring. */
+html.stmui-charpage body.charListGrid #rm_print_characters_block .ch_fav_icon {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    z-index: 1;
+    display: none;
+    color: #ffd54f;
+    font-size: 13px;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .is_fav .ch_fav_icon,
+html.stmui-charpage body.charListGrid #rm_print_characters_block .ch_fav_icon:not([style*="none"]) {
+    display: block !important;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block > .character_select.is_fav,
+html.stmui-charpage body.charListGrid #rm_print_characters_block > .character_select.is_fav .avatar {
+    outline: none;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select):active {
+    transform: scale(0.97);
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block :is(.ch_description, .tags, .ch_additional_info, .group_select_counter, .character_version, .ch_avatar_url) {
+    display: none !important;
+}
+
+/* -- List: quiet rows ----------------------------------------------------- */
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block {
+    gap: 2px;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    align-items: center;
+    min-height: 64px;
+    margin: 0;
+    padding: 6px 10px;
+    border: 0 !important;
+    border-radius: 14px;
+    background: transparent;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block > :is(.character_select, .group_select):active {
+    background: var(--stmui-raised);
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .avatar,
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .avatar img {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .ch_name {
+    font-size: 16px;
+    font-weight: 650;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .ch_fav_icon {
+    color: #ffd54f;
+    font-size: 13px;
+}
+
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .ch_additional_info:empty,
+html.stmui-charpage body:not(.charListGrid) #rm_print_characters_block .ch_add_placeholder {
+    display: none;
+}
+
+/* -- A–Z strip: exactly beside the list ----------------------------------- */
+
+html.stmui-charpage .stmui-az {
+    transform: none;
+    max-height: none;
+    padding: 4px 1px;
+    background: transparent;
+}
+
+html.stmui-charpage .stmui-az span {
+    min-width: 18px;
+    font-size: 10.5px;
+}
+
+/* The picture sets the card's height (a card made only of overlays would collapse). */
+html.stmui-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    aspect-ratio: auto;
+    max-width: none;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar {
+    position: relative;
+    inset: auto;
+    display: block;
+    height: auto !important;
+    aspect-ratio: 3 / 4;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block .avatar img {
+    position: absolute;
+    inset: 0;
+}
+
+html.stmui-charpage .rm_tag_filter .tag .tag_name {
+    font-size: 14px;
+    line-height: 1;
+}
+
+html.stmui-charpage .rm_tag_filter .tag.actionable {
+    width: 34px;
+    min-width: 34px;
+    height: 32px;
+    padding: 0;
+    justify-content: center;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block > :is(.character_select, .group_select, .bogus_folder_select) {
+    height: auto !important;
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block {
+    grid-auto-rows: max-content;
+    align-content: start;
+}
+
+/* The overlay covers the whole card: name at the bottom on a fade, star in the top corner. */
+html.stmui-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 8px;
+    background: linear-gradient(180deg, transparent 55%, rgba(0, 0, 0, 0.82));
+}
+
+html.stmui-charpage body.charListGrid #rm_print_characters_block :is(.character_select_container, .group_select_container) {
+    inset: 0 -1px -1px 0;
+    max-width: none;
+}
+
+/* Eight card tools: two even rows of four. */
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+}
+
+html.stmui-charpage #avatar_controls .form_create_bottom_buttons_block > .menu_button {
+    height: 58px;
+    padding: 0 2px;
+}
+
+html.stmui-charpage .stmui-btn-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 10.5px;
+    text-overflow: ellipsis;
+}
+
+
+
+
+
+
+/* ==========================================================================
+   Chat: reply buttons above the message box
+   ========================================================================== */
+
+.stmui-reply-actions {
+    display: flex;
+    gap: 8px;
+    margin: 0 0 6px;
+    padding: 0 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.stmui-reply-actions[hidden],
+.stmui-reply-chip[hidden] {
+    display: none;
+}
+
+.stmui-reply-actions::-webkit-scrollbar {
+    display: none;
+}
+
+.stmui-reply-chip {
+    display: inline-flex;
+    flex: 1 1 auto;
+    justify-content: center;
+    min-width: 0;
+    align-items: center;
+    gap: 5px;
+    height: 34px;
+    padding: 0 8px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 999px;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stmui-reply-chip > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.stmui-reply-chip .stmui-svg {
+    flex: 0 0 auto;
+    width: 15px;
+    height: 15px;
+    color: var(--stmui-accent);
+}
+
+.stmui-reply-chip:active {
+    background: var(--stmui-raised-2);
+    transform: scale(0.96);
+}
+
+html.stmui-motion-full .stmui-reply-actions:not([hidden]) {
+    animation: stmui-rise 0.3s var(--stmui-ease);
+}
+
+/* ==========================================================================
+   Chat: drag the last reply to swipe
+   ========================================================================== */
+
+.stmui-drag-hint {
+    position: fixed;
+    z-index: 3500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--stmui-surface) 92%, transparent);
+    color: var(--stmui-muted);
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+    transform: translateY(-50%);
+    pointer-events: none;
+    transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.stmui-drag-next {
+    right: 10px;
+}
+
+.stmui-drag-previous {
+    left: 10px;
+}
+
+.stmui-drag-hint.stmui-drag-ready {
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+}
+
+.stmui-drag-hint .stmui-svg {
+    width: 16px;
+    height: 16px;
+}
+
+/* ==========================================================================
+   Chat: folded long messages, "new text" pill
+   ========================================================================== */
+
+html.stmui-chat #chat .mes.stmui-long:not(.stmui-long-open) .mes_text {
+    max-height: 50vh;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(#000 70%, transparent);
+    mask-image: linear-gradient(#000 70%, transparent);
+}
+
+.stmui-more-btn {
+    display: none;
+}
+
+html.stmui-chat #chat .mes.stmui-long .stmui-more-btn {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    margin: 6px 0 2px;
+    padding: 0 14px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 999px;
+    background: var(--stmui-raised-2);
+    color: var(--stmui-accent);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.stmui-jump-label {
+    display: none;
+}
+
+html.stmui-on .stmui-jump.stmui-jump-new {
+    width: auto;
+    padding: 0 14px 0 10px;
+    gap: 6px;
+    border-color: transparent;
+    border-radius: 999px;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+}
+
+html.stmui-on .stmui-jump.stmui-jump-new .stmui-jump-label {
+    display: inline;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* ==========================================================================
+   Chat: search this chat
+   ========================================================================== */
+
+.stmui-chat-finder {
+    position: fixed;
+    top: var(--topBarBlockSize, 56px);
+    left: 0;
+    right: 0;
+    z-index: 3400;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 8px calc(8px + var(--stmui-safe-right, 0px)) 8px calc(10px + var(--stmui-safe-left, 0px));
+    border-bottom: 1px solid var(--stmui-line);
+    background: var(--stmui-solid);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    animation: stmui-fade 0.15s ease-out;
+}
+
+.stmui-chat-finder input {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 42px;
+    margin: 0;
+    border-radius: 999px;
+    font-size: 16px;
+}
+
+.stmui-find-count {
+    min-width: 34px;
+    color: var(--stmui-muted);
+    font-size: 12.5px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.stmui-find-btn {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--stmui-text);
+    cursor: pointer;
+}
+
+.stmui-find-btn:active {
+    background: var(--stmui-raised-2);
+}
+
+.stmui-find-btn .stmui-svg {
+    width: 20px;
+    height: 20px;
+}
+
+mark.stmui-find-mark {
+    padding: 0 1px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--stmui-accent) 55%, transparent);
+    color: inherit;
+}
+
+/* ==========================================================================
+   Chat: context meter under the top bar
+   ========================================================================== */
+
+.stmui-meter {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    pointer-events: none;
+}
+
+.stmui-meter span {
+    display: block;
+    width: var(--stmui-meter, 0%);
+    height: 100%;
+    background: var(--stmui-accent);
+    opacity: 0.85;
+    transition: width 0.4s var(--stmui-ease);
+}
+
+.stmui-meter.stmui-meter-warn span {
+    background: #e6a23c;
+}
+
+.stmui-meter.stmui-meter-full span {
+    background: #e5574f;
+}
+
+/* ==========================================================================
+   Chat look: bubbles and flat
+   ========================================================================== */
+
+html.stmui-chat[data-stmui-look="bubbles"] body:not(.bubblechat):not(.documentstyle) #chat .mes {
+    max-width: 92%;
+    border-radius: 20px;
+}
+
+html.stmui-chat[data-stmui-look="bubbles"] body:not(.bubblechat):not(.documentstyle) #chat .mes[is_user="true"] {
+    align-self: flex-end;
+    max-width: 84%;
+    margin-left: auto;
+    border-color: transparent !important;
+    border-bottom-right-radius: 6px;
+    background: color-mix(in srgb, var(--stmui-accent) 22%, var(--stmui-surface)) !important;
+}
+
+html.stmui-chat[data-stmui-look="bubbles"] body:not(.bubblechat):not(.documentstyle) #chat .mes:not([is_user="true"]) {
+    align-self: flex-start;
+    border-bottom-left-radius: 6px;
+}
+
+html.stmui-chat[data-stmui-look="bubbles"] body:not(.bubblechat):not(.documentstyle) #chat .mes[is_user="true"] .mesAvatarWrapper {
+    display: none;
+}
+
+html.stmui-chat[data-stmui-look="flat"] body:not(.bubblechat):not(.documentstyle) #chat .mes {
+    max-width: none;
+    margin-bottom: 0;
+    border: 0 !important;
+    border-bottom: 1px solid var(--stmui-line) !important;
+    border-radius: 0;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+html.stmui-chat[data-stmui-look="flat"] body:not(.bubblechat):not(.documentstyle) #chat .mes[is_user="true"] {
+    background: color-mix(in srgb, var(--stmui-accent) 6%, transparent) !important;
+}
+
+.stmui-look-seg {
+    display: flex;
+    margin: 0 4px;
+}
+
+/* ==========================================================================
+   Quick Replies as a row of chips
+   ========================================================================== */
+
+html.stmui-chat #qr--bar {
+    margin: 0 0 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+html.stmui-chat #qr--bar .qr--buttons {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    gap: 8px;
+    padding: 0 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+html.stmui-chat #qr--bar .qr--buttons::-webkit-scrollbar {
+    display: none;
+}
+
+html.stmui-chat #qr--bar .qr--button {
+    flex: 0 0 auto;
+    height: 34px;
+    margin: 0;
+    padding: 0 14px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 999px;
+    background: var(--stmui-raised);
+    font-size: 13.5px;
+    line-height: 32px;
+    white-space: nowrap;
+}
+
+/* ==========================================================================
+   Lorebook entries: cards, keyword chips, full-screen editor
+   ========================================================================== */
+
+html.stmui-lorecards #world_popup_entries_list .world_entry {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 18px;
+    background: var(--stmui-raised);
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls {
+    display: grid !important;
+    grid-template-areas:
+        "kill title state open"
+        "keys keys keys keys"
+        "meta meta meta meta";
+    grid-template-columns: 40px minmax(0, 1fr) auto 36px;
+    align-items: center;
+    gap: 6px 8px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .flex-container,
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls .WIEntryTitleAndStatus,
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls .WIEntryTitleAndStatus > .flex-container {
+    display: contents !important;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .killSwitch {
+    grid-area: kill;
+    justify-self: center;
+    font-size: 26px;
+    cursor: pointer;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
+    grid-area: title;
+    min-height: 0;
+    height: auto;
+    margin: 0;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    field-sizing: content;
+    resize: none;
+    overflow: hidden;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls select[name="entryStateSelector"] {
+    grid-area: state;
+    width: auto;
+    min-width: 0;
+    height: 34px;
+    margin: 0;
+    padding: 0 22px 0 8px;
+    border-radius: 999px;
+    font-size: 13px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle {
+    grid-area: open;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+    color: var(--stmui-muted);
+    cursor: pointer;
+}
+
+html.stmui-lorecards #world_popup_entries_list .stmui-entry-keys {
+    grid-area: keys;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .stmui-entry-keys[hidden] {
+    display: none;
+}
+
+.stmui-key-chip {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--stmui-accent-soft);
+    color: var(--stmui-accent);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.stmui-key-more {
+    background: var(--stmui-raised-2);
+    color: var(--stmui-muted);
+}
+
+/* Position, depth, order and chance: one row of four small fields. */
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls {
+    grid-area: meta;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+}
+
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls > .world_entry_form_control {
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    min-width: 0;
+    margin: 0;
+}
+
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls > [style*="none"],
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls > :has(> [style*="visibility: hidden"]) {
+    visibility: visible;
+}
+
+/* Depth only applies to some positions; SillyTavern hides its box, so hide its label too. */
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls > .world_entry_form_control:has(> input[style*="visibility: hidden"]) > label {
+    visibility: hidden;
+}
+
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls label {
+    display: block !important;
+    margin: 0 0 2px;
+    color: var(--stmui-muted);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+html.stmui-lorecards #world_popup_entries_list .WIEnteryHeaderControls :is(input, select) {
+    width: 100% !important;
+    max-width: none !important;
+    min-width: 0;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    font-size: 14px;
+}
+
+/* Move, duplicate and delete live in the opened entry, not on every card. */
+html.stmui-lorecards #world_popup_entries_list .world_entry:not(.stmui-entry-open) > .world_entry_form > .inline-drawer > .inline-drawer-header > i.menu_button {
+    display: none !important;
+}
+
+/* One card per entry (SillyTavern's own card box inside it would double up). */
+html.stmui-lorecards #world_popup_entries_list .world_entry .world_entry_form {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 !important;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
+    flex: 1 0 100%;
+}
+
+html.stmui-lorecards #world_popup_entries_list .inline-drawer-header > .world_entry_thin_controls textarea[name="comment"] {
+    width: 100% !important;
+    max-width: none !important;
+    flex: none !important;
+}
+
+/* An opened entry fills the page between the bars. */
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open {
+    position: fixed;
+    inset: var(--topBarBlockSize) 0 var(--stmui-bottom) 0;
+    z-index: 3300;
+    margin: 0;
+    padding: 0 calc(14px + var(--stmui-safe-right, 0px)) 24px calc(14px + var(--stmui-safe-left, 0px));
+    border: 0;
+    border-radius: 0;
+    background: var(--stmui-solid);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: stmui-fade 0.18s ease-out;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls {
+    grid-template-areas:
+        "open title state kill"
+        "keys keys keys keys"
+        "meta meta meta meta";
+}
+
+/* The entry's header (title, switches, tools) sits at the top. It scrolls away
+   with the fields: kept in place it would cover a third of a phone screen. */
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header {
+    position: relative;
+    z-index: 2;
+    margin: 0 -14px 10px;
+    padding: 10px 14px !important;
+    border-bottom: 1px solid var(--stmui-line);
+    background: var(--stmui-solid) !important;
+}
+
+/* In the editor the chevron becomes a back arrow. */
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > .world_entry_thin_controls > .inline-drawer-toggle {
+    color: var(--stmui-text);
+    transform: rotate(-90deg);
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.menu_button {
+    display: inline-flex !important;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    margin: 0;
+    border-radius: 12px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open > .world_entry_form > .inline-drawer > .inline-drawer-header > i.delete_entry_button {
+    color: #ef6f6f;
+}
+
+/* Fields stack instead of squeezing side by side. */
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open .world_entry_edit [name="keywordsAndLogicBlock"],
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open .world_entry_edit > .flex-container {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open [name="perEntryOverridesBlock"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open .world_entry_form_control {
+    width: 100%;
+    min-width: 0;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open textarea[name="content"] {
+    min-height: 40dvh;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open textarea[name="key"],
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open textarea[name="keysecondary"] {
+    min-height: 46px;
+    field-sizing: content;
+}
+
+/* "Content (Tokens: n)" on one line, the four checkboxes in two columns under it. */
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+    gap: 4px 8px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > div.flex-container {
+    display: grid !important;
+    flex: 1 0 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 10px;
+    margin: 4px 0 2px;
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry.stmui-entry-open [name="contentAndCharFilterBlock"] label > small > .justifySpaceBetween > div.flex-container label.checkbox {
+    flex-wrap: nowrap !important;
+    gap: 6px;
+    line-height: 1.25;
+}
+
+/* The page below is not scrolled while an entry is open. */
+html.stmui-entry-editing #WorldInfo {
+    overflow: hidden !important;
+}
+
+/* ==========================================================================
+   Presets: bigger drag handles, trigger chips, slider steppers
+   ========================================================================== */
+
+html.stmui-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt .drag-handle {
+    min-width: 30px;
+    justify-content: center;
+    padding: 0 6px;
+    color: var(--stmui-muted);
+    font-size: 20px;
+    touch-action: none;
+}
+
+html.stmui-touch #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt:has(.drag-handle.ui-sortable-handle) {
+    padding-left: 36px;
+}
+
+.stmui-trigger-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.stmui-trigger-chip {
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--stmui-line);
+    border-radius: 999px;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font: inherit;
+    font-size: 13.5px;
+    cursor: pointer;
+}
+
+.stmui-trigger-chip.stmui-trigger-on {
+    border-color: transparent;
+    background: var(--stmui-accent);
+    color: var(--stmui-on-accent);
+    font-weight: 600;
+}
+
+.stmui-trigger-note {
+    flex-basis: 100%;
+    color: var(--stmui-muted);
+    font-size: 12px;
+}
+
+.stmui-trigger-note:empty {
+    display: none;
+}
+
+html.stmui-touch .range-block-counter.stmui-stepper {
+    display: flex !important;
+    align-items: center;
+    gap: 4px;
+}
+
+html.stmui-touch .range-block-counter.stmui-stepper {
+    flex: 0 0 auto;
+    width: auto !important;
+    min-width: 0;
+}
+
+html.stmui-touch .range-block-counter.stmui-stepper input {
+    flex: 0 0 auto;
+    width: 4.2em !important;
+    min-width: 4.2em;
+    padding-inline: 2px !important;
+    text-align: center;
+}
+
+.stmui-step {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid var(--stmui-line);
+    border-radius: 50%;
+    background: var(--stmui-raised);
+    color: var(--stmui-text);
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.stmui-step:active {
+    background: var(--stmui-raised-2);
+    transform: scale(0.92);
+}
+
+html.stmui-lorecards #world_popup_entries_list .world_entry .world_entry_form > .inline-drawer {
+    margin: 0;
+    padding: 0;
+    border: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+}
