@@ -1,0 +1,3833 @@
+/**
+ * Mobile UI for SillyTavern
+ *
+ * Turns SillyTavern on a phone into an app-style interface: a top app bar, a
+ * bottom tab bar, full-screen pages that the Android back gesture closes, a
+ * restyled chat, and touch-first controls everywhere.
+ *
+ * Everything is scoped behind classes on <html> (`stmui-on` and feature
+ * classes). Removing them, or disabling the extension, restores the stock
+ * interface. Nothing is moved out of SillyTavern's own DOM: the app bar and tab
+ * bar only click SillyTavern's existing drawer toggles.
+ *
+ * The lorebook pickers never replace SillyTavern's own <select> elements. They
+ * hide them, then read from and write to them, dispatching a normal `change`
+ * event, so SillyTavern applies selections exactly as it does today.
+ */
+
+import { svgIcon, iconCss, iconUrl } from './icons.js';
+import { THEMES, findTheme, themeCss } from './themes.js';
+import { t, setLocale, isRtl } from './i18n.js';
+import './locales.js';
+import { CHANGES, VERSION } from './changelog.js';
+
+const MODULE = 'mobileUI';
+const MODE_KEY = 'stmui_mode';
+const LOG = '[Mobile UI]';
+
+const DEFAULTS = Object.freeze({
+    enabled: true,
+    appShell: true,
+    chatStyle: true,
+    touchSizing: true,
+    backGesture: true,
+    lorebookPicker: true,
+    longSelects: false,
+    wandShortcut: true,
+    theme: 'st',
+    themeBackdrop: true,
+    modernFont: true,
+    customIcons: true,
+    /** 'full' | 'light' | 'off' */
+    motion: 'full',
+    /** 'small' | 'normal' | 'large' | 'xl' */
+    textSize: 'normal',
+    sendEffect: true,
+    haptics: true,
+    jumpButton: true,
+    messageMenu: true,
+    saveDrafts: true,
+    keepAwake: true,
+    imageViewer: true,
+    niceToasts: true,
+    longPress: true,
+    serverWatch: true,
+    fastChat: true,
+    lastSeenVersion: '',
+    recentLanguages: [],
+});
+
+const TEXT_SIZES = { small: 'Small', normal: 'Normal', large: 'Large', xl: 'Extra large' };
+
+/** Phone features shown as switches in More → Phone features and in the settings panel. */
+const EXTRAS = [
+    { key: 'messageMenu', id: 'stmui_msgmenu', label: 'Message menu', hint: 'Tap ⋯ on a message for a full list of actions with names.' },
+    { key: 'longPress', id: 'stmui_longpress', label: 'Long-press for message menu', hint: 'Hold a message for its menu. Turn off if you prefer long-press to select text.' },
+    { key: 'serverWatch', id: 'stmui_server', label: 'Connection check', hint: 'Shows a banner when SillyTavern stops answering, for example when Termux was closed.' },
+    { key: 'fastChat', id: 'stmui_fastchat', label: 'Faster long chats', hint: 'Skips drawing messages far off screen, so long chats scroll smoothly.' },
+    { key: 'jumpButton', id: 'stmui_jump', label: 'Jump to latest', hint: 'A button that takes you back to the newest message.' },
+    { key: 'saveDrafts', id: 'stmui_drafts', label: 'Keep unsent messages', hint: 'What you type is kept for each chat, even if the browser reloads.' },
+    { key: 'keepAwake', id: 'stmui_awake', label: 'Keep screen on while replying', hint: 'The screen stays on until the reply is finished.' },
+    { key: 'imageViewer', id: 'stmui_viewer', label: 'Picture viewer', hint: 'Tap an avatar in the chat to see it full screen. Pinch or double-tap to zoom.' },
+    { key: 'niceToasts', id: 'stmui_toasts', label: 'Nicer notifications', hint: 'Cards with an icon and color; swipe one sideways to dismiss it.' },
+    { key: 'sendEffect', id: 'stmui_sendfx', label: 'Send animation', hint: 'A little launch effect when you send.' },
+    { key: 'haptics', id: 'stmui_haptics', label: 'Vibration', hint: 'A short buzz on send and tab taps (Android).' },
+];
+
+const MOTION_LABELS = {
+    full: 'Smooth: animations and glass effects',
+    light: 'Light: quick fades, no blur (faster)',
+    off: 'Off: no animations (fastest)',
+};
+
+/** Selects that get the lorebook picker. `kind` mirrors the underlying control. */
+const LOREBOOK_TARGETS = [
+    {
+        selector: '#world_info',
+        kind: 'multi',
+        title: 'Active lorebooks',
+        subtitle: 'Global: applies to every chat',
+        emptyLabel: 'No lorebooks active',
+        buttonLabel: 'Choose lorebooks',
+        editable: true,
+        badges: true,
+    },
+    {
+        selector: '.character_world_info_selector',
+        kind: 'single',
+        title: 'Primary lorebook',
+        subtitle: 'Linked to this character and exported with the card',
+        noneLabel: 'None',
+        context: 'character',
+        clearable: true,
+    },
+    {
+        selector: '.character_extra_world_info_selector',
+        kind: 'multi',
+        title: 'Additional lorebooks',
+        subtitle: 'Linked to this character, not exported with the card',
+        emptyLabel: 'No additional lorebooks',
+        buttonLabel: 'Choose lorebooks',
+        context: 'character',
+    },
+    {
+        selector: '.chat_world_info_selector',
+        kind: 'single',
+        title: 'Chat lorebook',
+        subtitle: 'Bound to this chat only',
+        noneLabel: 'None',
+        clearable: true,
+    },
+    {
+        selector: '.persona_world_info_selector',
+        kind: 'single',
+        title: 'Persona lorebook',
+        subtitle: 'Linked to your active persona',
+        noneLabel: 'None',
+        clearable: true,
+    },
+    {
+        selector: '#world_editor_select',
+        kind: 'single',
+        title: 'Open lorebook',
+        subtitle: 'Pick a lorebook to view and edit',
+        noneLabel: 'Close editor',
+        placeholder: 'Pick a lorebook to edit',
+    },
+];
+
+/** SillyTavern's top-bar drawers, keyed by the id of their `.drawer` element. Icons come from icons.js. */
+const PAGES = {
+    'ai-config-button': { title: 'Presets', long: 'AI response settings', icon: 'sliders' },
+    'sys-settings-button': { title: 'API', long: 'API connection', icon: 'plug' },
+    'advanced-formatting-button': { title: 'Formatting', long: 'Prompt formatting', icon: 'type' },
+    'WI-SP-button': { title: 'Lorebooks', long: 'Lorebooks and World Info', icon: 'book' },
+    'user-settings-button': { title: 'Settings', long: 'User settings', icon: 'settings' },
+    'backgrounds-button': { title: 'Backgrounds', long: 'Chat backgrounds', icon: 'image' },
+    'extensions-settings-button': { title: 'Extensions', long: 'Extensions and add-ons', icon: 'puzzle' },
+    'persona-management-button': { title: 'Personas', long: 'Who you are in the chat', icon: 'smile' },
+    'rightNavHolder': { title: 'Characters', long: 'Characters and groups', icon: 'users' },
+};
+
+const TABS = [
+    { id: 'chat', label: 'Chat', icon: 'chat' },
+    { id: 'rightNavHolder', label: 'Characters', icon: 'users' },
+    { id: 'WI-SP-button', label: 'Lorebooks', icon: 'book' },
+    { id: 'ai-config-button', label: 'Presets', icon: 'sliders' },
+    { id: 'more', label: 'More', icon: 'grid' },
+];
+
+/** Order of the tiles in the "More" sheet; drawers added by other extensions follow. */
+const MORE_ORDER = [
+    'sys-settings-button',
+    'persona-management-button',
+    'advanced-formatting-button',
+    'user-settings-button',
+    'backgrounds-button',
+    'extensions-settings-button',
+];
+
+const LONG_SELECT_MIN_OPTIONS = 14;
+/** Visible height (px) below which the sheet drops secondary chrome: landscape or keyboard open. */
+const COMPACT_BELOW = 520;
+const LONG_SELECT_EXCLUDE = '.stmui-native-hidden, .template_element select, #stmui-sheet select, .select2-hidden-accessible, select[multiple]';
+
+/** @type {Map<HTMLSelectElement, Picker>} */
+const pickers = new Map();
+let settings = null;
+let active = false;
+let sheet = null;
+let scanTimer = 0;
+let domObserver = null;
+
+// ---------------------------------------------------------------- utilities
+
+function ctx() {
+    return globalThis.SillyTavern.getContext();
+}
+
+function $j() {
+    return globalThis.jQuery;
+}
+
+/**
+ * Tiny DOM builder.
+ * @param {string} tag
+ * @param {Record<string, any>} [attrs]
+ * @param {Array<Node|string|null|false>} [children]
+ */
+function h(tag, attrs = {}, children = []) {
+    const el = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+        if (value === false || value === null || value === undefined) continue;
+        if (key === 'class') el.className = value;
+        // Labels go through the translator; text without a translation stays as it is.
+        else if (key === 'text') el.textContent = typeof value === 'string' ? t(value) : value;
+        else if (key === 'title' || key === 'aria-label' || key === 'placeholder') el.setAttribute(key, t(String(value)));
+        else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+        else el.setAttribute(key, value === true ? '' : value);
+    }
+    for (const child of children) {
+        if (child === null || child === false || child === undefined) continue;
+        el.append(typeof child === 'string' ? t(child) : child);
+    }
+    return el;
+}
+
+const icon = (classes) => h('i', { class: `fa-solid ${classes}`, 'aria-hidden': 'true' });
+/** Our own line icon (icons.js), or a Font Awesome class for drawers we do not know. */
+const ui = (name, className = '') => (name.startsWith('fa-') ? icon(`${name} ${className}`) : svgIcon(name, className));
+
+function normalizeText(text) {
+    return String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+/** Builds a node list with every match of `query` wrapped in <mark>. */
+function highlight(text, query) {
+    const q = normalizeText(query.trim());
+    const norm = normalizeText(text);
+    if (!q || norm.length !== text.length) return [text];
+    const nodes = [];
+    let cursor = 0;
+    let at = norm.indexOf(q, cursor);
+    while (at !== -1) {
+        if (at > cursor) nodes.push(text.slice(cursor, at));
+        nodes.push(h('mark', { text: text.slice(at, at + q.length) }));
+        cursor = at + q.length;
+        at = norm.indexOf(q, cursor);
+    }
+    if (cursor < text.length) nodes.push(text.slice(cursor));
+    return nodes;
+}
+
+/** Keeps SillyTavern's "close drawers on outside tap" handler away from our own chrome. */
+function shieldFromDrawerAutoClose(element) {
+    for (const type of ['mousedown', 'touchstart']) {
+        element.addEventListener(type, event => event.stopPropagation(), { passive: true });
+    }
+}
+
+function readMode() {
+    try {
+        const value = localStorage.getItem(MODE_KEY);
+        return value === 'always' || value === 'never' ? value : 'auto';
+    } catch {
+        return 'auto';
+    }
+}
+
+function writeMode(mode) {
+    try {
+        localStorage.setItem(MODE_KEY, mode);
+    } catch (error) {
+        console.warn(LOG, 'Could not store the activation mode', error);
+    }
+}
+
+function loadSettings() {
+    const { extensionSettings } = ctx();
+    extensionSettings[MODULE] = Object.assign({}, DEFAULTS, extensionSettings[MODULE]);
+    settings = extensionSettings[MODULE];
+}
+
+function saveSettings() {
+    ctx().saveSettingsDebounced();
+}
+
+// ------------------------------------------------------- phone detection
+
+/** Best-effort phone check that survives Chrome's "Desktop site" mode. */
+function detectPhone() {
+    const coarse = matchMedia('(pointer: coarse)').matches || matchMedia('(hover: none)').matches;
+    const sides = [screen.width, screen.height].filter(n => n > 0);
+    const shortSide = sides.length ? Math.min(...sides) : Infinity;
+    const uaPhone = /Android.+Mobile|iPhone|iPod/i.test(navigator.userAgent);
+    return (coarse && shortSide <= 500) || uaPhone;
+}
+
+function shouldBeActive() {
+    if (!settings.enabled) return false;
+    const mode = readMode();
+    if (mode === 'never') return false;
+    if (mode === 'always') return true;
+    return detectPhone();
+}
+
+// ------------------------------------------------------------ picker model
+
+/**
+ * @typedef {{ index: number, value: string, text: string, selected: boolean, isNone: boolean }} Item
+ */
+
+class Picker {
+    /**
+     * @param {HTMLSelectElement} select
+     * @param {typeof LOREBOOK_TARGETS[number]} config
+     */
+    constructor(select, config) {
+        this.select = select;
+        this.config = config;
+        this.multi = config.kind === 'multi';
+        this.isLong = config.selector === '*';
+        this.root = null;
+        this.optionObserver = null;
+        this.onChange = () => this.render();
+        this.build();
+    }
+
+    build() {
+        const { select } = this;
+        this.root = h('div', { class: `stmui-picker ${this.multi ? 'stmui-picker-multi' : 'stmui-picker-single'}`, 'data-stmui': '1' });
+        const anchor = select.nextElementSibling?.classList.contains('select2') ? select.nextElementSibling : select;
+        anchor.after(this.root);
+        select.classList.add('stmui-native-hidden');
+        $j()(select).on('change.stmui', this.onChange);
+        this.optionObserver = new MutationObserver(() => this.render());
+        this.optionObserver.observe(select, { childList: true, subtree: true, characterData: true });
+        this.render();
+    }
+
+    destroy() {
+        $j()(this.select).off('change.stmui', this.onChange);
+        this.optionObserver?.disconnect();
+        this.root?.remove();
+        this.select.classList.remove('stmui-native-hidden');
+        if (sheet?.picker === this) closeSheet();
+    }
+
+    /** @returns {Item[]} */
+    items() {
+        return Array.from(this.select.options).map((option, index) => {
+            const isNone = option.value === '';
+            return {
+                index,
+                value: option.value,
+                text: this.cleanText(option, isNone),
+                selected: option.selected,
+                isNone,
+            };
+        }).filter(item => !(this.multi && item.isNone));
+    }
+
+    cleanText(option, isNone) {
+        const raw = (option.textContent ?? '').trim();
+        if (!isNone) return raw;
+        return this.config.noneLabel ?? (raw.replace(/^[-–—\s]+|[-–—\s]+$/g, '') || 'None');
+    }
+
+    get title() {
+        const scope = this.select.closest('.character_world');
+        const name = scope?.querySelector('.character_name')?.textContent?.trim();
+        return name && this.config.context === 'character' ? `${this.config.title} · ${name}` : this.config.title;
+    }
+
+    selectedItems() {
+        return this.items().filter(item => item.selected && !item.isNone);
+    }
+
+    realBookCount() {
+        return this.items().filter(item => !item.isNone).length;
+    }
+
+    /** Applies a selection through the original control. */
+    commit(index, selected) {
+        const option = this.select.options[index];
+        if (!option) return;
+        if (this.multi) {
+            option.selected = selected;
+        } else {
+            this.select.selectedIndex = index;
+        }
+        this.select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    clearAll() {
+        let changed = false;
+        for (const option of this.select.options) {
+            if (option.selected) {
+                option.selected = false;
+                changed = true;
+            }
+        }
+        if (changed) this.select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    render() {
+        if (!this.root) return;
+        const root = this.root;
+        root.replaceChildren();
+        const items = this.items();
+        const selected = items.filter(item => item.selected && !item.isNone);
+        const total = items.filter(item => !item.isNone).length;
+
+        if (this.multi) {
+            root.append(this.renderChips(selected));
+            const open = h('button', {
+                type: 'button',
+                class: 'stmui-open menu_button',
+                onclick: () => openSheet(this),
+            }, [
+                icon('fa-book-atlas'),
+                h('span', { class: 'stmui-open-label', text: this.config.buttonLabel ?? 'Choose' }),
+                h('span', { class: 'stmui-count', text: total ? `${selected.length}/${total}` : '0' }),
+            ]);
+            root.append(open);
+        } else {
+            const current = selected[0] ?? null;
+            const hasValue = !!current;
+            const label = hasValue ? current.text : (this.config.placeholder ?? this.config.noneLabel ?? 'None');
+            const button = h('button', {
+                type: 'button',
+                class: `stmui-single text_pole ${hasValue ? '' : 'stmui-single-empty'}`,
+                'aria-haspopup': 'dialog',
+                onclick: () => openSheet(this),
+            }, [
+                h('span', { class: 'stmui-single-label', text: label }),
+                icon('fa-chevron-down stmui-chevron'),
+            ]);
+            root.append(button);
+            if (hasValue && this.config.clearable && items.some(item => item.isNone)) {
+                root.append(h('button', {
+                    type: 'button',
+                    class: 'stmui-clear menu_button',
+                    'aria-label': `Remove ${current.text}`,
+                    title: 'Remove',
+                    onclick: () => {
+                        const none = items.find(item => item.isNone);
+                        if (none) this.commit(none.index, true);
+                    },
+                }, [icon('fa-xmark')]));
+            }
+        }
+        if (sheet?.picker === this) sheet.refresh();
+    }
+
+    renderChips(selected) {
+        const wrap = h('div', { class: 'stmui-chips' });
+        if (!selected.length) {
+            wrap.append(h('span', { class: 'stmui-chips-empty', text: this.config.emptyLabel ?? 'Nothing selected' }));
+            return wrap;
+        }
+        const visible = selected.slice(0, 8);
+        for (const item of visible) {
+            wrap.append(h('span', { class: 'stmui-chip' }, [
+                h('span', { class: 'stmui-chip-text', text: item.text }),
+                h('button', {
+                    type: 'button',
+                    class: 'stmui-chip-x',
+                    'aria-label': `Remove ${item.text}`,
+                    onclick: () => this.commit(item.index, false),
+                }, [icon('fa-xmark')]),
+            ]));
+        }
+        if (selected.length > visible.length) {
+            wrap.append(h('button', {
+                type: 'button',
+                class: 'stmui-chip stmui-chip-more',
+                onclick: () => openSheet(this, { filter: 'selected' }),
+                text: `+${selected.length - visible.length} more`,
+            }));
+        }
+        return wrap;
+    }
+}
+
+// ------------------------------------------------------------------ sheets
+
+/** Grab handle, title, subtitle and the close button shared by every sheet. */
+function buildSheetHead(target, title, subtitle, doneLabel) {
+    target.title = h('h3', { class: 'stmui-title', text: title });
+    target.subtitle = h('p', { class: 'stmui-subtitle', text: subtitle ?? '' });
+    const done = h('button', { type: 'button', class: 'stmui-done menu_button', onclick: () => closeSheet() }, [doneLabel]);
+    target.head = h('div', { class: 'stmui-head' }, [
+        h('div', { class: 'stmui-grab', 'aria-hidden': 'true' }),
+        h('div', { class: 'stmui-head-row' }, [
+            h('div', { class: 'stmui-head-text' }, [target.title, target.subtitle]),
+            done,
+        ]),
+    ]);
+    return target.head;
+}
+
+/** Backdrop tap, Escape, swipe-down and drawer shielding, shared by every sheet. */
+function wireSheet(target) {
+    const { dialog, panel, head } = target;
+    dialog.addEventListener('click', event => {
+        if (event.target === dialog) closeSheet();
+    });
+    // SillyTavern closes unpinned drawers on any mousedown/touchstart outside them.
+    // The sheet lives outside the drawer, so keep those events from reaching <html>.
+    shieldFromDrawerAutoClose(dialog);
+    dialog.addEventListener('cancel', event => {
+        event.preventDefault();
+        closeSheet();
+    });
+
+    let startY = null;
+    let dy = 0;
+    const begin = event => {
+        if (event.target.closest('button')) return;
+        startY = event.touches[0].clientY;
+        dy = 0;
+        panel.style.transition = 'none';
+    };
+    const move = event => {
+        if (startY === null) return;
+        dy = Math.max(0, event.touches[0].clientY - startY);
+        panel.style.transform = `translateY(${dy}px)`;
+    };
+    const end = () => {
+        if (startY === null) return;
+        startY = null;
+        panel.style.transition = '';
+        panel.style.transform = '';
+        if (dy > 90) closeSheet();
+    };
+    head.addEventListener('touchstart', begin, { passive: true });
+    head.addEventListener('touchmove', move, { passive: true });
+    head.addEventListener('touchend', end);
+    head.addEventListener('touchcancel', end);
+}
+
+class Sheet {
+    /**
+     * @param {Picker} picker
+     * @param {{filter?: 'all'|'selected'}} [options]
+     */
+    constructor(picker, options = {}) {
+        this.picker = picker;
+        this.query = '';
+        this.filter = options.filter ?? 'all';
+        this.closing = false;
+        this.build();
+    }
+
+    build() {
+        const { picker } = this;
+        this.dialog = h('dialog', { id: 'stmui-sheet', class: 'stmui-sheet', 'aria-label': picker.title });
+        this.panel = h('div', { class: 'stmui-panel', tabindex: '-1' });
+        if (picker.items().length > 6) this.panel.classList.add('stmui-panel-fixed');
+
+        buildSheetHead(this, picker.title, picker.config.subtitle, picker.multi ? 'Done' : 'Close');
+
+        this.input = h('input', {
+            type: 'search',
+            class: 'stmui-search-input text_pole',
+            placeholder: picker.config.searchLabel ?? 'Search lorebooks',
+            enterkeyhint: 'search',
+            autocomplete: 'off',
+            autocapitalize: 'off',
+            spellcheck: 'false',
+            'aria-label': picker.config.searchLabel ?? 'Search lorebooks',
+        });
+        this.input.addEventListener('input', () => {
+            this.query = this.input.value;
+            this.renderList(true);
+        });
+        this.input.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                this.input.blur();
+            }
+        });
+        this.clearSearch = h('button', {
+            type: 'button',
+            class: 'stmui-search-clear',
+            'aria-label': 'Clear search',
+            onclick: () => {
+                this.input.value = '';
+                this.query = '';
+                this.renderList(true);
+                this.input.focus();
+            },
+        }, [icon('fa-xmark')]);
+        this.searchBox = h('div', { class: 'stmui-search' }, [icon('fa-magnifying-glass stmui-search-icon'), this.input, this.clearSearch]);
+
+        this.tools = h('div', { class: 'stmui-tools' });
+        this.list = h('ul', { class: 'stmui-list', role: 'listbox', 'aria-multiselectable': picker.multi ? 'true' : 'false' });
+        this.status = h('p', { class: 'stmui-status', role: 'status', 'aria-live': 'polite' });
+        this.hint = h('p', { class: 'stmui-hint', text: picker.multi ? 'Changes apply as you tap.' : `Tap to choose${picker.config.noun ? '' : ' a lorebook'}.` });
+
+        this.controls = h('div', { class: 'stmui-controls' }, [this.searchBox, this.tools]);
+        this.panel.append(this.head, this.controls, this.list, h('div', { class: 'stmui-foot' }, [this.status, this.hint]));
+        this.dialog.append(this.panel);
+
+        wireSheet(this);
+        this.list.addEventListener('click', event => this.onListClick(event));
+        this.renderTools();
+        this.renderList(true);
+    }
+
+    onListClick(event) {
+        const row = event.target.closest('.stmui-row');
+        if (!row) return;
+        const index = Number(row.dataset.index);
+        const { picker } = this;
+        if (event.target.closest('.stmui-edit')) {
+            this.openInEditor(index);
+            return;
+        }
+        const option = picker.select.options[index];
+        if (!option) return;
+        if (picker.multi) {
+            picker.commit(index, !option.selected);
+            this.refresh();
+        } else {
+            const already = option.selected;
+            row.classList.add('stmui-row-flash');
+            if (!already) picker.commit(index, true);
+            this.refresh();
+            setTimeout(() => closeSheet(), 160);
+        }
+    }
+
+    openInEditor(index) {
+        const name = this.picker.select.options[index]?.textContent?.trim();
+        const editor = document.querySelector('#world_editor_select');
+        if (!editor || !name) return;
+        const target = Array.from(editor.options).find(option => option.textContent.trim() === name);
+        if (!target) return;
+        closeSheet();
+        editor.value = target.value;
+        editor.dispatchEvent(new Event('change', { bubbles: true }));
+        // Opened from the wand menu the drawer is closed; show it so the book is visible.
+        openPage('WI-SP-button');
+        document.querySelector('#WorldInfo')?.scrollTo?.({ top: 0 });
+    }
+
+    renderTools() {
+        const { picker } = this;
+        this.tools.replaceChildren();
+        if (!picker.multi) return;
+        const selectedCount = picker.selectedItems().length;
+        const seg = (id, label, count) => h('button', {
+            type: 'button',
+            class: `stmui-seg ${this.filter === id ? 'stmui-seg-on' : ''}`,
+            'aria-pressed': String(this.filter === id),
+            onclick: () => {
+                this.filter = id;
+                this.renderTools();
+                this.renderList(true);
+            },
+        }, [label, h('span', { class: 'stmui-seg-count', text: String(count) })]);
+        this.tools.append(
+            h('div', { class: 'stmui-segmented', role: 'group' }, [
+                seg('all', 'All', picker.realBookCount()),
+                seg('selected', 'Selected', selectedCount),
+            ]),
+            h('button', {
+                type: 'button',
+                class: 'stmui-clear-all menu_button',
+                disabled: selectedCount === 0,
+                onclick: () => {
+                    picker.clearAll();
+                    this.refresh();
+                },
+            }, [icon('fa-eraser'), 'Clear all']),
+        );
+    }
+
+    /** Re-reads the underlying control and updates rows in place. */
+    refresh() {
+        this.title.textContent = this.picker.title;
+        this.renderTools();
+        this.renderList(false);
+    }
+
+    badgesFor(item) {
+        if (!this.picker.config.badges) return [];
+        const badges = [];
+        try {
+            const context = ctx();
+            const chatBook = context.chatMetadata?.world_info;
+            const character = context.characters?.[context.characterId];
+            const charBook = character?.data?.extensions?.world;
+            if (charBook && charBook === item.text) badges.push('Character');
+            if (chatBook && chatBook === item.text) badges.push('Chat');
+        } catch {
+            // Badges are decorative; ignore context lookup failures.
+        }
+        return badges;
+    }
+
+    renderList(resetScroll) {
+        const { picker } = this;
+        const previousScroll = this.list.scrollTop;
+        const all = picker.items();
+        const q = normalizeText(this.query.trim());
+        let rows = all.filter(item => !q || item.isNone || normalizeText(item.text).includes(q));
+        if (picker.multi && this.filter === 'selected') rows = rows.filter(item => item.selected);
+        if (q) rows = rows.filter(item => !item.isNone || normalizeText(item.text).includes(q));
+
+        this.clearSearch.hidden = !this.query;
+        this.list.replaceChildren();
+
+        for (const item of rows) {
+            const badges = this.badgesFor(item);
+            const mark = h('span', { class: 'stmui-mark', 'aria-hidden': 'true' }, [icon(picker.multi ? 'fa-check' : 'fa-circle')]);
+            const name = h('span', { class: `stmui-name ${item.isNone ? 'stmui-name-none' : ''}` }, item.isNone ? [item.text] : highlight(item.text, this.query));
+            const main = h('span', { class: 'stmui-main' }, [
+                name,
+                badges.length ? h('span', { class: 'stmui-badges' }, badges.map(text => h('span', { class: 'stmui-badge', text }))) : null,
+            ]);
+            const rowButton = h('button', {
+                type: 'button',
+                class: 'stmui-row-btn',
+                role: 'option',
+                'aria-selected': String(item.selected),
+            }, [mark, main]);
+            const li = h('li', {
+                role: 'presentation',
+                class: `stmui-row ${item.selected ? 'stmui-row-on' : ''} ${item.isNone ? 'stmui-row-none' : ''}`,
+                'data-index': String(item.index),
+            }, [rowButton]);
+            if (picker.config.editable && !item.isNone) {
+                li.append(h('button', {
+                    type: 'button',
+                    class: 'stmui-edit',
+                    title: 'Open in lorebook editor',
+                    'aria-label': `Open ${item.text} in the lorebook editor`,
+                }, [icon('fa-pen-to-square')]));
+            }
+            this.list.append(li);
+        }
+
+        const realRows = rows.filter(item => !item.isNone).length;
+        if (!realRows) {
+            const total = picker.realBookCount();
+            let message = 'Nothing matches your search.';
+            if (!total) message = picker.config.noun ? 'No options available.' : 'No lorebooks found yet. Create one from the Lorebooks page.';
+            else if (!q && this.filter === 'selected') message = 'Nothing selected yet.';
+            this.list.append(h('li', { class: 'stmui-empty', text: message }));
+        }
+
+        const total = picker.realBookCount();
+        const selectedCount = picker.selectedItems().length;
+        this.status.textContent = picker.multi
+            ? `${selectedCount} of ${total} selected`
+            : (picker.selectedItems()[0] ? `Selected: ${picker.selectedItems()[0].text}` : 'Nothing selected');
+
+        if (resetScroll) this.list.scrollTop = 0;
+        else this.list.scrollTop = previousScroll;
+        const firstSelected = this.list.querySelector('.stmui-row-on:not(.stmui-row-none)');
+        if (resetScroll && !q && firstSelected && !picker.multi) {
+            requestAnimationFrame(() => firstSelected.scrollIntoView({ block: 'center' }));
+        }
+    }
+}
+
+/** A sheet with arbitrary content: the "More" menu. */
+class MenuSheet {
+    /**
+     * @param {{ title: string, subtitle?: string, fill: (body: HTMLElement) => void }} options
+     */
+    constructor({ title, subtitle, fill }) {
+        this.picker = null;
+        this.closing = false;
+        this.fill = fill;
+        this.dialog = h('dialog', { id: 'stmui-sheet', class: 'stmui-sheet stmui-menu-sheet', 'aria-label': title });
+        this.panel = h('div', { class: 'stmui-panel', tabindex: '-1' });
+        buildSheetHead(this, title, subtitle, 'Close');
+        this.body = h('div', { class: 'stmui-menu-body' });
+        this.panel.append(this.head, this.body);
+        this.dialog.append(this.panel);
+        wireSheet(this);
+        this.refresh();
+    }
+
+    refresh() {
+        const scroll = this.body.scrollTop;
+        this.body.replaceChildren();
+        this.fill(this.body);
+        this.body.scrollTop = scroll;
+    }
+}
+
+function viewportFollow() {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    if (!vv) return;
+    const apply = () => {
+        root.style.setProperty('--stmui-vv-height', `${Math.round(vv.height)}px`);
+        root.style.setProperty('--stmui-vv-top', `${Math.round(vv.offsetTop)}px`);
+        sheet?.dialog.classList.toggle('stmui-compact', vv.height < COMPACT_BELOW);
+    };
+    apply();
+    vv.addEventListener('resize', apply);
+    vv.addEventListener('scroll', apply);
+    return () => {
+        vv.removeEventListener('resize', apply);
+        vv.removeEventListener('scroll', apply);
+        root.style.removeProperty('--stmui-vv-height');
+        root.style.removeProperty('--stmui-vv-top');
+    };
+}
+
+let stopViewportFollow = null;
+
+function showSheet(instance) {
+    if (sheet) closeSheet(true);
+    sheet = instance;
+    document.body.append(sheet.dialog);
+    sheet.dialog.showModal();
+    stopViewportFollow = viewportFollow();
+    requestAnimationFrame(() => sheet?.dialog.classList.add('stmui-sheet-open'));
+    sheet.panel.focus({ preventScroll: true });
+    scheduleHistorySync();
+}
+
+function openSheet(picker, options = {}) {
+    showSheet(new Sheet(picker, options));
+}
+
+function closeSheet(immediate = false) {
+    const current = sheet;
+    if (!current || current.closing) return;
+    current.closing = true;
+    sheet = null;
+    stopViewportFollow?.();
+    stopViewportFollow = null;
+    const finish = () => {
+        if (current.dialog.open) current.dialog.close();
+        current.dialog.remove();
+    };
+    if (immediate) {
+        finish();
+    } else {
+        // Taps during the fade-out must not hit rows of a sheet that is already closing.
+        current.dialog.style.pointerEvents = 'none';
+        current.dialog.classList.remove('stmui-sheet-open');
+        setTimeout(finish, 180);
+    }
+    scheduleHistorySync();
+}
+
+// ------------------------------------------------------- back gesture
+
+/**
+ * Android's back gesture should close whatever is on top (a sheet, a popup, a
+ * page) instead of leaving SillyTavern. We keep one history entry per open
+ * layer and reconcile after every change, so pages that SillyTavern opens or
+ * closes on its own stay in step too.
+ */
+const nav = { depth: 0, suppress: 0, timer: 0, guard: 0, observer: null };
+
+/**
+ * Older SillyTavern overlays that are plain <div>s rather than <dialog>s.
+ * The prompt editor comes first: it sits on top of the Presets page.
+ */
+const OVERLAYS = [
+    { selector: '#completion_prompt_manager_popup', close: () => closePromptEditor(), open: () => promptEditorOpen() },
+    { selector: '#shadow_select_chat_popup', close: '#select_chat_cross' },
+    { selector: '#character_popup', close: '#character_cross' },
+];
+
+function isShown(element) {
+    return !!element && getComputedStyle(element).display !== 'none';
+}
+
+// ------------------------------------------------------- message editor
+
+/** SillyTavern edits a message in place; on a phone that edit gets its own full page. */
+function editingTextarea() {
+    return document.querySelector('#chat #curEditTextarea');
+}
+
+function editorOpen() {
+    return active && settings.chatStyle && !!editingTextarea();
+}
+
+function saveEditor() {
+    editingTextarea()?.closest('.mes')?.querySelector('.mes_edit_done')?.click();
+}
+
+function syncEditorState() {
+    const on = editorOpen();
+    document.documentElement.classList.toggle('stmui-editing', on);
+    if (on) {
+        const box = editingTextarea();
+        // SillyTavern sizes the box to its text; the page gives it the whole height instead.
+        box.style.removeProperty('height');
+    }
+    scheduleHistorySync();
+}
+
+// ------------------------------------------------------- prompt editor
+
+const PROMPT_EDITOR = '#completion_prompt_manager_popup';
+
+function promptEditor() {
+    return document.querySelector(PROMPT_EDITOR);
+}
+
+/**
+ * 'edit', 'inspect' or null. SillyTavern shows it with jQuery's slideDown and hides
+ * it with slideUp, so its inline display is the truth. (The computed value lags:
+ * drawers fade their `display` out with a transition. The class is not reliable
+ * either: SillyTavern's tap-outside handler can drop it on its own.)
+ */
+function promptEditorMode() {
+    const popup = promptEditor();
+    const shown = popup?.style.display;
+    if (!shown || shown === 'none') return null;
+    return document.getElementById('completion_prompt_manager_popup_inspect')?.style.display === 'flex' ? 'inspect' : 'edit';
+}
+
+/** Open and not already sliding away (SillyTavern drops the class when it starts closing). */
+function promptEditorOpen() {
+    const popup = promptEditor();
+    if (!promptEditorMode()) return false;
+    return popup.classList.contains('openDrawer') || !$j()(popup).is(':animated');
+}
+
+/** Closes the prompt editor the way its own ✕ does, without saving. */
+function closePromptEditor() {
+    const mode = promptEditorMode();
+    if (!mode) return false;
+    const button = mode === 'inspect'
+        ? document.getElementById('completion_prompt_manager_popup_close_button')
+        : document.getElementById('completion_prompt_manager_popup_entry_form_close');
+    if (button) button.click();
+    else $j()(PROMPT_EDITOR).slideUp(150).removeClass('openDrawer');
+    return true;
+}
+
+/**
+ * The prompt name is a one-line <input>, so long names get cut off on a phone.
+ * Show a wrapping box over it that writes straight back into SillyTavern's input.
+ */
+function syncPromptNameBox() {
+    const input = document.getElementById('completion_prompt_manager_popup_entry_form_name');
+    if (!input) return;
+    let box = document.getElementById('stmui_prompt_name');
+    const want = active && settings.touchSizing;
+    if (!want) {
+        box?.remove();
+        input.classList.remove('stmui-native-hidden');
+        return;
+    }
+    if (!box) {
+        box = h('textarea', {
+            id: 'stmui_prompt_name',
+            class: 'text_pole stmui-prompt-name',
+            rows: '1',
+            'aria-label': 'Prompt name',
+            enterkeyhint: 'done',
+            autocomplete: 'off',
+            spellcheck: 'false',
+        });
+        box.addEventListener('keydown', event => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                box.blur();
+            }
+        });
+        box.addEventListener('input', () => {
+            const clean = box.value.replace(/[\r\n]+/g, ' ');
+            if (clean !== box.value) box.value = clean;
+            input.value = clean;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            fitTextarea(box);
+            shell?.update();
+        });
+        input.after(box);
+        input.classList.add('stmui-native-hidden');
+    }
+    if (document.activeElement !== box && box.value !== input.value) box.value = input.value;
+    box.disabled = input.disabled;
+    box.readOnly = input.readOnly;
+    fitTextarea(box);
+}
+
+/** Grows a textarea with its text where the browser cannot do it in CSS. */
+function fitTextarea(box) {
+    if (CSS.supports?.('field-sizing', 'content') || !box.isConnected) return;
+    box.style.height = 'auto';
+    box.style.height = `${box.scrollHeight}px`;
+}
+
+function openOverlays() {
+    return OVERLAYS.filter(overlay => (overlay.open ? overlay.open() : isShown(document.querySelector(overlay.selector))));
+}
+
+function openLayerCount() {
+    let count = 0;
+    if (currentPageId()) count += 1;
+    count += openOverlays().length;
+    count += document.querySelectorAll('dialog.popup[open]').length;
+    if (sheet) count += 1;
+    if (viewer) count += 1;
+    if (editorOpen()) count += 1;
+    return count;
+}
+
+function watchOverlays(on) {
+    nav.observer?.disconnect();
+    nav.observer = null;
+    if (!on) return;
+    nav.observer = new MutationObserver(() => scheduleHistorySync());
+    for (const overlay of OVERLAYS) {
+        const element = document.querySelector(overlay.selector);
+        if (element) nav.observer.observe(element, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+}
+
+function scheduleHistorySync(delay = 220) {
+    window.clearTimeout(nav.timer);
+    nav.timer = window.setTimeout(syncHistory, delay);
+}
+
+function syncHistory() {
+    nav.timer = 0;
+    if (!active || !settings.backGesture) return;
+    if (nav.suppress) {
+        scheduleHistorySync();
+        return;
+    }
+    const want = openLayerCount();
+    try {
+        if (want > nav.depth) {
+            while (nav.depth < want) {
+                nav.depth += 1;
+                history.pushState({ stmui: nav.depth }, '');
+            }
+        } else if (want < nav.depth) {
+            const steps = nav.depth - want;
+            nav.depth = want;
+            nav.suppress += 1;
+            history.go(-steps);
+            // If no popstate arrives, do not leave the guard armed for a real back press.
+            window.clearTimeout(nav.guard);
+            nav.guard = window.setTimeout(() => { nav.suppress = 0; }, 800);
+        }
+    } catch (error) {
+        console.debug(LOG, 'History sync skipped', error);
+    }
+}
+
+function closeTopLayer() {
+    if (viewer) {
+        closeViewer();
+        return true;
+    }
+    if (sheet) {
+        closeSheet();
+        return true;
+    }
+    const popups = document.querySelectorAll('dialog.popup[open]');
+    if (popups.length) {
+        popups[popups.length - 1].dispatchEvent(new Event('cancel', { cancelable: true }));
+        return true;
+    }
+    if (editorOpen()) {
+        // Back keeps your changes, like a notes app. Cancel is still a tap away.
+        saveEditor();
+        return true;
+    }
+    const overlays = openOverlays();
+    if (overlays.length) {
+        const { close } = overlays[0];
+        if (typeof close === 'function') close();
+        else $j()(close).trigger('click');
+        return true;
+    }
+    if (currentPageId()) {
+        closePages();
+        return true;
+    }
+    return false;
+}
+
+function onPopState(event) {
+    if (nav.suppress > 0) {
+        nav.suppress -= 1;
+        return;
+    }
+    if (!active || !settings.backGesture) return;
+    if (nav.depth > 0) {
+        nav.depth -= 1;
+        closeTopLayer();
+        scheduleHistorySync(400);
+    } else if (event.state?.stmui) {
+        // A leftover entry from before a reload: nothing is open, so keep going back.
+        history.back();
+    }
+}
+
+function resetHistoryTracking() {
+    window.clearTimeout(nav.timer);
+    nav.depth = 0;
+    nav.suppress = 0;
+}
+
+// ------------------------------------------------------------ pages
+
+function drawerById(id) {
+    const drawer = document.getElementById(id);
+    return drawer?.classList.contains('drawer') ? drawer : null;
+}
+
+/** The id of the top-bar drawer that is currently open, if any. */
+function currentPageId() {
+    const content = document.querySelector('#top-settings-holder > .drawer > .drawer-content.openDrawer');
+    return content?.closest('.drawer')?.id || null;
+}
+
+function pageInfo(drawer) {
+    const known = PAGES[drawer.id];
+    if (known) return known;
+    const iconEl = drawer.querySelector('.drawer-icon');
+    const faClass = Array.from(iconEl?.classList ?? []).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-fw', 'fa-regular'].includes(name));
+    const title = iconEl?.getAttribute('title') || drawer.getAttribute('title') || drawer.id.replace(/[-_]+/g, ' ');
+    return { title, long: '', icon: faClass ?? 'fa-puzzle-piece' };
+}
+
+function openPage(id) {
+    const drawer = drawerById(id);
+    if (!drawer) return;
+    if (drawer.querySelector(':scope > .drawer-content')?.classList.contains('openDrawer')) return;
+    drawer.querySelector(':scope > .drawer-toggle')?.click();
+}
+
+function closePages() {
+    // The prompt editor lives outside the Presets drawer and would stay on screen.
+    closePromptEditor();
+    for (const content of document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content.openDrawer')) {
+        content.parentElement.querySelector(':scope > .drawer-toggle')?.click();
+    }
+}
+
+/** Leaves the open chat for SillyTavern's start screen with the recent chats. */
+function goHome() {
+    closePages();
+    // SillyTavern's own "Close chat" (it waits until a reply has finished).
+    document.getElementById('option_close_chat')?.click();
+}
+
+function showCharacterList() {
+    document.getElementById('rm_button_characters')?.click();
+}
+
+// ------------------------------------------------------------ app shell
+
+let shell = null;
+
+class Shell {
+    constructor() {
+        this.drawerObserver = null;
+        this.keyboardBase = { width: 0, height: 0 };
+        this.onResize = () => this.checkKeyboard();
+        this.build();
+    }
+
+    build() {
+        // ---- top app bar
+        this.back = h('button', {
+            type: 'button',
+            class: 'stmui-ab-btn stmui-ab-back',
+            'aria-label': 'Back',
+            // Step back one level: the prompt editor first, then the page.
+            onclick: () => {
+                if (!closePromptEditor()) closePages();
+            },
+        }, [ui('arrow-left')]);
+        this.avatar = h('span', { class: 'stmui-ab-avatar', 'aria-hidden': 'true' });
+        this.titleEl = h('span', { class: 'stmui-ab-title' });
+        this.subEl = h('span', { class: 'stmui-ab-sub' });
+        this.who = h('button', { type: 'button', class: 'stmui-ab-who', onclick: () => this.onWhoClick() }, [
+            this.avatar,
+            h('span', { class: 'stmui-ab-text' }, [this.titleEl, this.subEl]),
+        ]);
+        this.translateBtn = h('button', {
+            type: 'button',
+            class: 'stmui-ab-btn stmui-ab-translate',
+            'aria-label': 'Translate chat',
+            title: 'Translate chat',
+            onclick: () => {
+                buzz(6);
+                openTranslateSheet();
+            },
+        }, [ui('languages')]);
+        this.actions = h('div', { class: 'stmui-ab-actions' }, [
+            this.translateBtn,
+            h('button', {
+                type: 'button',
+                class: 'stmui-ab-btn stmui-ab-chats',
+                'aria-label': 'Chat history',
+                title: 'Chat history',
+                onclick: () => document.getElementById('option_select_chat')?.click(),
+            }, [ui('history')]),
+            h('button', {
+                type: 'button',
+                class: 'stmui-ab-btn stmui-ab-new',
+                'aria-label': 'Start a new chat',
+                title: 'New chat',
+                onclick: () => document.getElementById('option_start_new_chat')?.click(),
+            }, [ui('chat-plus')]),
+        ]);
+        this.quick = h('button', {
+            type: 'button',
+            class: 'stmui-ab-btn stmui-ab-quick',
+            'aria-label': t('Quick switch'),
+            title: t('Quick switch'),
+            onclick: () => {
+                buzz(6);
+                openQuickSwitch();
+            },
+        }, [ui('zap')]);
+        this.search = h('button', {
+            type: 'button',
+            class: 'stmui-ab-btn stmui-ab-search',
+            'aria-label': t('Find a setting'),
+            title: t('Find a setting'),
+            onclick: () => openSettingSearch(),
+        }, [ui('search')]);
+        this.home = h('button', {
+            type: 'button',
+            class: 'stmui-ab-btn stmui-ab-home',
+            'aria-label': 'Recent chats',
+            title: 'Recent chats',
+            onclick: () => goHome(),
+        }, [ui('home')]);
+        this.appbar = h('header', { id: 'stmui-appbar', class: 'stmui-appbar', 'data-stmui': '1' }, [this.back, this.home, this.who, this.search, this.quick, this.actions]);
+
+        // ---- bottom tab bar
+        this.tabs = new Map();
+        const tabButtons = TABS.map(tab => {
+            const button = h('button', {
+                type: 'button',
+                class: 'stmui-tab',
+                'data-tab': tab.id,
+                'aria-label': tab.label,
+                onclick: () => this.onTab(tab.id),
+            }, [
+                h('span', { class: 'stmui-tab-icon' }, [ui(tab.icon)]),
+                h('span', { class: 'stmui-tab-label', text: tab.label }),
+            ]);
+            this.tabs.set(tab.id, button);
+            return button;
+        });
+        // One pill slides between tabs instead of each tab fading its own background.
+        this.indicator = h('span', { class: 'stmui-tab-indicator', 'aria-hidden': 'true' });
+        this.tabbar = h('nav', { id: 'stmui-tabbar', class: 'stmui-tabbar', 'aria-label': 'Main', 'data-stmui': '1' }, [this.indicator, ...tabButtons]);
+
+        for (const el of [this.appbar, this.tabbar]) shieldFromDrawerAutoClose(el);
+
+        // Long-press the avatar in the bar to switch persona.
+        let holdTimer = 0;
+        let held = 0;
+        this.who.addEventListener('pointerdown', () => {
+            if (currentPageId()) return;
+            window.clearTimeout(holdTimer);
+            holdTimer = window.setTimeout(() => {
+                held = Date.now();
+                buzz(15);
+                openPersonaChooser();
+            }, 500);
+        });
+        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.who.addEventListener(type, () => window.clearTimeout(holdTimer));
+        this.who.addEventListener('contextmenu', event => event.preventDefault());
+        this.who.addEventListener('click', event => {
+            if (Date.now() - held < 700) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        }, true);
+        document.body.append(this.appbar, this.tabbar);
+
+        // The Characters page switches between list, editor and group views without events.
+        // Picking someone from the list should land in their chat, like a messaging app.
+        this.jumpAt = 0;
+        this.onPanelClick = event => {
+            const entry = event.target.closest?.('#rm_print_characters_block .character_select, #rm_print_characters_block .group_select');
+            const bulk = document.querySelector('#rm_print_characters_block.group_overlay_mode_select');
+            if (entry && !bulk && !event.target.closest('.ch_fav_icon, .tag, .bulk_select_checkbox')) {
+                this.jumpAt = Date.now();
+                // Tapping the character you are already chatting with does not change chats.
+                const current = ctx().characterId;
+                if (entry.dataset.chid !== undefined && current !== undefined && String(entry.dataset.chid) === String(current)) setTimeout(closePages, 200);
+            }
+            setTimeout(() => this.update(), 80);
+        };
+        document.getElementById('right-nav-panel')?.addEventListener('click', this.onPanelClick);
+
+        // Follow SillyTavern opening and closing its drawers, whoever triggers it.
+        this.drawerObserver = new MutationObserver(() => {
+            this.update();
+            scheduleHistorySync();
+        });
+        for (const content of document.querySelectorAll('#top-settings-holder > .drawer > .drawer-content')) {
+            this.drawerObserver.observe(content, { attributes: true, attributeFilter: ['class'] });
+        }
+        window.addEventListener('resize', this.onResize);
+        this.checkKeyboard();
+        this.update();
+    }
+
+    destroy() {
+        window.clearTimeout(this.settleTimer);
+        document.getElementById('right-nav-panel')?.removeEventListener('click', this.onPanelClick);
+        this.drawerObserver?.disconnect();
+        window.removeEventListener('resize', this.onResize);
+        this.appbar.remove();
+        this.tabbar.remove();
+        const root = document.documentElement;
+        root.classList.remove('stmui-page-open', 'stmui-keyboard', 'stmui-prompt-editor');
+        delete root.dataset.stmuiPage;
+    }
+
+    /** Hides the tab bar while the on-screen keyboard is up (the layout shrinks with it). */
+    checkKeyboard() {
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        if (Math.abs(width - this.keyboardBase.width) > 40) this.keyboardBase = { width, height };
+        if (height > this.keyboardBase.height) this.keyboardBase.height = height;
+        const typing = document.activeElement?.matches?.('textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), [contenteditable="true"]');
+        const keyboard = height < this.keyboardBase.height * 0.78 && !!typing;
+        document.documentElement.classList.toggle('stmui-keyboard', keyboard);
+    }
+
+    onTab(id) {
+        buzz(6);
+        if (id === 'more') {
+            openMoreSheet();
+            return;
+        }
+        if (sheet) closeSheet(true);
+        if (id === 'chat') {
+            closePages();
+            return;
+        }
+        const open = currentPageId();
+        if (open === id) {
+            // Tapping the current tab goes "home" within it.
+            if (id === 'rightNavHolder') showCharacterList();
+            else document.querySelector(`#${id} > .drawer-content`)?.scrollTo?.({ top: 0, behavior: 'smooth' });
+            return;
+        }
+        openPage(id);
+        if (id === 'rightNavHolder') setTimeout(showCharacterList, 30);
+    }
+
+    /** Called when SillyTavern switches chats. */
+    onChatChanged() {
+        if (this.jumpAt && Date.now() - this.jumpAt < 4000 && currentPageId() === 'rightNavHolder') closePages();
+        this.jumpAt = 0;
+        this.update();
+    }
+
+    onWhoClick() {
+        if (currentPageId()) return;
+        const context = ctx();
+        if (context.groupId || context.characterId !== undefined) openPage('rightNavHolder');
+        else {
+            openPage('rightNavHolder');
+            setTimeout(showCharacterList, 30);
+        }
+    }
+
+    update() {
+        const pageId = currentPageId();
+        // When SillyTavern swaps one drawer for another, none is open for a moment.
+        // Wait that out instead of flashing the chat header in between.
+        if (!pageId && this.lastPage) {
+            window.clearTimeout(this.settleTimer);
+            this.settleTimer = window.setTimeout(() => {
+                this.lastPage = currentPageId();
+                this.render(this.lastPage);
+            }, 200);
+            return;
+        }
+        window.clearTimeout(this.settleTimer);
+        this.lastPage = pageId;
+        this.render(pageId);
+    }
+
+    render(pageId) {
+        const before = this.titleEl.textContent;
+        this.renderContent(pageId);
+        // A short slide when the title changes, so moving between pages feels connected.
+        if (before && before !== this.titleEl.textContent) {
+            this.who.classList.remove('stmui-ab-swap');
+            void this.who.offsetWidth;
+            this.who.classList.add('stmui-ab-swap');
+        }
+    }
+
+    renderContent(pageId) {
+        const root = document.documentElement;
+        root.classList.toggle('stmui-page-open', !!pageId);
+        if (pageId) root.dataset.stmuiPage = pageId;
+        else delete root.dataset.stmuiPage;
+
+        const tabId = !pageId ? 'chat' : (this.tabs.has(pageId) ? pageId : 'more');
+        this.tabbar.style.setProperty('--stmui-tab-index', String(TABS.findIndex(tab => tab.id === tabId)));
+        for (const [id, button] of this.tabs) {
+            const on = id === tabId;
+            button.classList.toggle('stmui-tab-on', on);
+            if (on) button.setAttribute('aria-current', 'page');
+            else button.removeAttribute('aria-current');
+        }
+
+        if (pageId) {
+            const drawer = drawerById(pageId);
+            if (drawer && settings.touchSizing) requestAnimationFrame(() => fillRanges(drawer));
+            const info = drawer ? pageInfo(drawer) : { title: '', icon: 'fa-gear' };
+            this.titleEl.textContent = t(info.title);
+            this.subEl.textContent = t(info.long ?? '');
+            this.subEl.classList.remove('stmui-ab-offline');
+            // Switch back to "Presets" as soon as the editor starts sliding away.
+            const editorMode = promptEditorOpen() ? promptEditorMode() : null;
+            root.classList.toggle('stmui-prompt-editor', !!editorMode);
+            if (editorMode === 'edit') {
+                const name = document.getElementById('completion_prompt_manager_popup_entry_form_name')?.value?.trim();
+                this.titleEl.textContent = t('Edit prompt');
+                this.subEl.textContent = name || t('New prompt');
+            } else if (editorMode === 'inspect') {
+                this.titleEl.textContent = t('Prompt list');
+                this.subEl.textContent = t('Prompts linked to this marker');
+            }
+            if (pageId === 'rightNavHolder') {
+                const editing = isShown(document.getElementById('rm_ch_create_block'));
+                const name = document.getElementById('character_name_pole')?.value?.trim();
+                if (editing) this.subEl.textContent = name ? t('Editing {name}', { name }) : t('New character');
+                else if (isShown(document.getElementById('rm_group_chats_block'))) this.subEl.textContent = t('Group chat');
+            }
+            this.search.hidden = !SEARCH_PAGES.includes(pageId) || !!editorMode;
+            this.quick.hidden = true;
+            this.avatar.replaceChildren(ui(info.icon));
+            this.avatar.classList.add('stmui-ab-avatar-icon');
+            this.who.disabled = true;
+            this.appbar.classList.add('stmui-ab-page');
+            return;
+        }
+
+        this.appbar.classList.remove('stmui-ab-page');
+        root.classList.remove('stmui-prompt-editor');
+        this.search.hidden = true;
+        this.quick.hidden = false;
+        this.who.disabled = false;
+        const context = ctx();
+        let name = 'SillyTavern';
+        let image = null;
+        let hasChat = false;
+        if (context.groupId) {
+            const group = context.groups?.find(g => String(g.id) === String(context.groupId));
+            name = group?.name ?? t('Group chat');
+            hasChat = true;
+        } else if (context.characterId !== undefined && context.characters?.[context.characterId]) {
+            const character = context.characters[context.characterId];
+            name = character.name;
+            image = character.avatar && character.avatar !== 'none'
+                ? (context.getThumbnailUrl?.('avatar', character.avatar) ?? `/thumbnail?type=avatar&file=${encodeURIComponent(character.avatar)}`)
+                : null;
+            hasChat = true;
+        }
+        this.titleEl.textContent = name;
+        const status = context.onlineStatus;
+        const connected = status && status !== 'no_connection';
+        // Some APIs report "Valid" (the key check) instead of a model name.
+        this.subEl.textContent = !connected ? t('Not connected') : (/^valid$/i.test(String(status)) ? t('Connected') : t(String(status)));
+        this.subEl.classList.toggle('stmui-ab-offline', !connected);
+        this.avatar.classList.remove('stmui-ab-avatar-icon');
+        if (image) this.avatar.replaceChildren(h('img', { src: image, alt: '' }));
+        else this.avatar.replaceChildren(ui(context.groupId ? 'users' : (hasChat ? 'user' : 'chats')));
+        this.actions.hidden = !hasChat;
+        this.translateBtn.classList.toggle('stmui-ab-on', hasChat && !!chatLanguage());
+        this.home.hidden = !hasChat;
+    }
+}
+
+function openMoreSheet() {
+    showSheet(new MenuSheet({
+        title: 'More',
+        subtitle: '',
+        fill: body => {
+            const drawers = Array.from(document.querySelectorAll('#top-settings-holder > .drawer'))
+                .filter(drawer => drawer.id && !TABS.some(tab => tab.id === drawer.id));
+            drawers.sort((a, b) => {
+                const ai = MORE_ORDER.indexOf(a.id);
+                const bi = MORE_ORDER.indexOf(b.id);
+                return (ai === -1 ? 99 : ai) - (bi === -1 ? 99 : bi);
+            });
+            const openId = currentPageId();
+            const status = ctx().onlineStatus;
+            const tiles = drawers.map(drawer => {
+                const info = pageInfo(drawer);
+                let note = info.long ?? '';
+                if (drawer.id === 'sys-settings-button') note = status && status !== 'no_connection' ? 'Connected' : 'Not connected';
+                return h('button', {
+                    type: 'button',
+                    class: `stmui-tile ${openId === drawer.id ? 'stmui-tile-on' : ''} ${drawer.id === 'sys-settings-button' && note === 'Not connected' ? 'stmui-tile-warn' : ''}`,
+                    onclick: () => {
+                        closeSheet(true);
+                        openPage(drawer.id);
+                    },
+                }, [
+                    h('span', { class: 'stmui-tile-icon' }, [ui(info.icon)]),
+                    h('span', { class: 'stmui-tile-label', text: info.title }),
+                    note ? h('span', { class: 'stmui-tile-note', text: note }) : null,
+                ]);
+            });
+            body.append(h('div', { class: 'stmui-tiles' }, tiles));
+
+            const context = ctx();
+            const inChat = !!(context.groupId || context.characterId !== undefined);
+            const row = (iconName, label, onclick, disabled = false) => h('button', {
+                type: 'button', class: 'stmui-menu-row', disabled, onclick,
+            }, [ui(iconName, 'stmui-menu-row-icon'), h('span', { text: t(label) }), ui('chevron-right', 'stmui-menu-row-go')]);
+            const themeName = findTheme(settings.theme)?.name ?? t('Your theme');
+            body.append(h('div', { class: 'stmui-menu-list' }, [
+                h('button', {
+                    type: 'button',
+                    class: 'stmui-menu-row stmui-menu-row-theme',
+                    onclick: () => openThemeSheet(),
+                }, [ui('palette', 'stmui-menu-row-icon'), h('span', { text: 'Themes' }), h('small', { class: 'stmui-menu-row-note', text: themeName }), ui('chevron-right', 'stmui-menu-row-go')]),
+                row('home', 'Recent chats', () => {
+                    closeSheet(true);
+                    goHome();
+                }, !inChat),
+                row('history', 'Chat history', () => {
+                    closeSheet(true);
+                    document.getElementById('option_select_chat')?.click();
+                }, !inChat),
+                row('chat-plus', 'Start a new chat', () => {
+                    closeSheet(true);
+                    document.getElementById('option_start_new_chat')?.click();
+                }, !inChat),
+                row('sparkles', 'Phone features', () => openExtrasSheet()),
+                row('zap', 'Quick switch', () => openQuickSwitch()),
+                row('languages', 'Translate chat', () => openTranslateSheet(), !inChat),
+                isStandalone() ? null : row('download', 'Install as an app', () => installApp()),
+                row('star', "What's new", () => openWhatsNew()),
+                row('phone', 'Mobile UI settings', () => {
+                    closeSheet(true);
+                    openMobileSettings();
+                }),
+            ]));
+        },
+    }));
+}
+
+function openMobileSettings() {
+    openPage('extensions-settings-button');
+    setTimeout(() => {
+        // The container uses `display: contents`, so scroll to the drawer inside it.
+        const drawer = document.querySelector('#stmui_settings .inline-drawer');
+        if (!drawer) return;
+        const content = drawer.querySelector('.inline-drawer-content');
+        if (content && getComputedStyle(content).display === 'none') drawer.querySelector('.inline-drawer-toggle')?.click();
+        drawer.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, 250);
+}
+
+function syncShell() {
+    const want = active && settings.appShell;
+    if (want && !shell) shell = new Shell();
+    else if (!want && shell) {
+        shell.destroy();
+        shell = null;
+    }
+}
+
+// ------------------------------------------------------------ slider fill
+
+/** SillyTavern leaves the slider's filled part at a fixed width; make it follow the value. */
+function updateRangeFill(input) {
+    const min = input.min === '' ? 0 : Number(input.min);
+    const max = input.max === '' ? 100 : Number(input.max);
+    const value = Number(input.value);
+    const percent = max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
+    input.style.setProperty('--stmui-fill', `${percent.toFixed(1)}%`);
+}
+
+function fillRanges(root = document) {
+    for (const input of root.querySelectorAll('input[type="range"]')) updateRangeFill(input);
+}
+
+function watchRanges(on) {
+    const $ = $j();
+    $(document).off('.stmuiRange');
+    if (on) {
+        // jQuery delegation sees both real input and SillyTavern's own .trigger('input').
+        $(document).on('input.stmuiRange change.stmuiRange', 'input[type="range"]', function () {
+            updateRangeFill(this);
+        });
+        fillRanges();
+    } else {
+        for (const input of document.querySelectorAll('input[type="range"]')) input.style.removeProperty('--stmui-fill');
+    }
+}
+
+// ------------------------------------------------------------ appearance
+
+function ensureStyle(id) {
+    let element = document.getElementById(id);
+    if (!element) {
+        element = h('style', { id });
+        document.head.append(element);
+    }
+    return element;
+}
+
+let originalThemeColor;
+
+/** Android's status bar follows <meta name="theme-color">; match it to the app bar. */
+function syncThemeColor(theme) {
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (originalThemeColor === undefined) originalThemeColor = meta ? meta.getAttribute('content') : null;
+    if (!active) {
+        if (meta && originalThemeColor === null) meta.remove();
+        else if (meta) meta.setAttribute('content', originalThemeColor);
+        return;
+    }
+    if (!meta) {
+        meta = h('meta', { name: 'theme-color' });
+        document.head.append(meta);
+    }
+    const own = getComputedStyle(document.documentElement).getPropertyValue('--SmartThemeBlurTintColor').trim();
+    meta.setAttribute('content', theme ? theme.bg : (own || '#171717'));
+}
+
+const TOAST_ICONS = { success: 'circle-check', info: 'info', warning: 'alert-triangle', error: 'alert-circle' };
+
+function toastIconCss() {
+    return Object.entries(TOAST_ICONS)
+        .map(([type, name]) => `html.stmui-toasts #toast-container > .toast-${type} { --stmui-t-icon: ${iconUrl(name)}; }`)
+        .join(' ');
+}
+
+function applyAppearance() {
+    const root = document.documentElement;
+    const theme = active ? findTheme(settings.theme) : null;
+    root.classList.toggle('stmui-themed', !!theme);
+    root.classList.toggle('stmui-backdrop', !!theme && settings.themeBackdrop);
+    root.classList.toggle('stmui-font', active && settings.modernFont);
+    root.classList.toggle('stmui-icons', active && settings.customIcons);
+    root.classList.toggle('stmui-toasts', active && settings.niceToasts);
+    for (const level of Object.keys(MOTION_LABELS)) root.classList.toggle(`stmui-motion-${level}`, active && settings.motion === level);
+    if (theme) root.dataset.stmuiTheme = theme.id;
+    else delete root.dataset.stmuiTheme;
+
+    if (active) {
+        ensureStyle('stmui-theme-css').textContent = themeCss(theme, 'html.stmui-on.stmui-themed') + toastIconCss();
+        if (settings.customIcons) {
+            const icons = ensureStyle('stmui-icons-css');
+            if (!icons.textContent) icons.textContent = iconCss('html.stmui-icons');
+        }
+    } else {
+        document.getElementById('stmui-theme-css')?.remove();
+        document.getElementById('stmui-icons-css')?.remove();
+    }
+    syncThemeColor(theme);
+}
+
+/** Runs `change` behind a circular reveal that grows from `origin` (View Transitions). */
+function revealChange(origin, change) {
+    const root = document.documentElement;
+    const canAnimate = typeof document.startViewTransition === 'function'
+        && settings.motion === 'full'
+        && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!canAnimate) {
+        change();
+        return;
+    }
+    const rect = origin?.getBoundingClientRect?.();
+    const x = rect ? rect.left + rect.width / 2 : innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : innerHeight / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.classList.add('stmui-vt');
+    // The browser runs the change once it has captured the old look. If that capture
+    // is ever delayed (busy or backgrounded page), apply the change anyway.
+    let done = false;
+    const run = () => {
+        if (done) return;
+        done = true;
+        change();
+    };
+    window.setTimeout(run, 700);
+    const transition = document.startViewTransition(run);
+    transition.ready.then(() => {
+        root.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+            { duration: 560, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+    }).catch(() => {});
+    transition.finished.finally(() => root.classList.remove('stmui-vt'));
+}
+
+function setAppearance(key, value, origin) {
+    if (settings[key] === value) return;
+    const change = () => {
+        settings[key] = value;
+        saveSettings();
+        applyAppearance();
+        syncExtras();
+        syncSettingsInputs();
+        shell?.update();
+        // Switches already show their new state; re-render only what depends on the choice.
+        if (sheet && !sheet.picker && ['theme', 'motion', 'textSize'].includes(key)) sheet.refresh();
+    };
+    if (key === 'theme') revealChange(origin, change);
+    else change();
+}
+
+/** Colors for a theme card preview. "Your theme" reads SillyTavern's own values. */
+function previewColors(theme) {
+    if (theme) {
+        return { bg: theme.bg, raised: theme.raised, text: theme.text, accent: theme.accent, user: theme.user, backdrop: theme.backdrop };
+    }
+    // SillyTavern writes its theme colors inline on <html>; our overrides live in a stylesheet.
+    const inline = document.documentElement.style;
+    const read = (name, fallback) => inline.getPropertyValue(name).trim() || fallback;
+    const bg = read('--SmartThemeBlurTintColor', '#171717');
+    const text = read('--SmartThemeBodyColor', '#dcdcd2');
+    const accent = read('--SmartThemeQuoteColor', '#e18a24');
+    return {
+        bg,
+        raised: `color-mix(in srgb, ${text} 9%, ${bg})`,
+        text,
+        accent,
+        user: `color-mix(in srgb, ${accent} 16%, transparent)`,
+        backdrop: bg,
+    };
+}
+
+function themeCard(theme, current) {
+    const id = theme?.id ?? 'st';
+    const colors = previewColors(theme);
+    const preview = h('span', { class: 'stmui-theme-preview', 'aria-hidden': 'true' }, [
+        h('span', { class: 'stmui-tp-bar' }, [h('span', { class: 'stmui-tp-dot' }), h('span', { class: 'stmui-tp-line' })]),
+        h('span', { class: 'stmui-tp-msg stmui-tp-bot' }),
+        h('span', { class: 'stmui-tp-msg stmui-tp-user' }),
+        h('span', { class: 'stmui-tp-tabs' }, [h('span', { class: 'stmui-tp-pill' })]),
+    ]);
+    for (const [key, value] of Object.entries(colors)) preview.style.setProperty(`--p-${key}`, value);
+    const selected = current === id;
+    return h('button', {
+        type: 'button',
+        class: `stmui-theme-card ${selected ? 'stmui-theme-on' : ''}`,
+        'aria-pressed': String(selected),
+        'data-theme': id,
+        onclick: event => setAppearance('theme', id, event.currentTarget),
+    }, [
+        preview,
+        h('span', { class: 'stmui-theme-name' }, [
+            h('span', { text: theme?.name ?? 'Your theme' }),
+            selected ? h('span', { class: 'stmui-theme-check' }, [ui('check')]) : null,
+        ]),
+        h('span', { class: 'stmui-theme-note', text: theme?.note ?? 'Your SillyTavern colors' }),
+    ]);
+}
+
+function switchRow(key, label, hint) {
+    const input = h('input', { type: 'checkbox', class: 'stmui-switch', role: 'switch' });
+    input.checked = !!settings[key];
+    input.addEventListener('change', () => setAppearance(key, input.checked));
+    return h('label', { class: 'stmui-switch-row' }, [
+        h('span', { class: 'stmui-switch-text' }, [h('span', { text: label }), hint ? h('small', { text: hint }) : null]),
+        input,
+    ]);
+}
+
+function motionControl() {
+    const names = { full: 'Smooth', light: 'Light', off: 'Off' };
+    return h('div', { class: 'stmui-segmented stmui-motion-seg', role: 'group', 'aria-label': 'Animations' },
+        Object.keys(names).map(level => h('button', {
+            type: 'button',
+            class: `stmui-seg ${settings.motion === level ? 'stmui-seg-on' : ''}`,
+            'aria-pressed': String(settings.motion === level),
+            onclick: () => setAppearance('motion', level),
+        }, [names[level]])));
+}
+
+function openThemeSheet() {
+    showSheet(new MenuSheet({
+        title: 'Themes',
+        subtitle: 'Changes the look on your phone. Your SillyTavern theme stays saved.',
+        fill: body => {
+            body.append(h('div', { class: 'stmui-themes' }, [themeCard(null, settings.theme), ...THEMES.map(theme => themeCard(theme, settings.theme))]));
+            body.append(h('p', { class: 'stmui-menu-heading', text: 'Look and feel' }));
+            body.append(h('div', { class: 'stmui-menu-list' }, [
+                switchRow('themeBackdrop', 'Theme background', 'Use the theme\'s backdrop instead of your chat background.'),
+                switchRow('modernFont', 'Modern font', 'Your phone\'s own system font, crisp at every size.'),
+                switchRow('customIcons', 'New icons', 'Rounded line icons everywhere.'),
+            ]));
+            body.append(h('p', { class: 'stmui-menu-heading', text: 'Animations' }));
+            body.append(motionControl());
+            body.append(h('p', { class: 'stmui-menu-foot', text: MOTION_LABELS[settings.motion] }));
+        },
+    }));
+}
+
+// -------------------------------------------------- long single selects
+
+/**
+ * Optional: any big single-choice dropdown (presets, themes, models…) gets the
+ * same searchable sheet. Off by default because the native Android list is fine
+ * for short menus and some extensions manage their own selects.
+ */
+function labelForSelect(select) {
+    const clean = text => (text ?? '').replace(/\s+/g, ' ').trim();
+    const explicit = select.id ? document.querySelector(`label[for="${CSS.escape(select.id)}"]`) : null;
+    const direct = clean(select.getAttribute('aria-label')) || clean(explicit?.textContent);
+    if (direct) return direct;
+    // Nearest short heading-like element right before the control, a few levels up.
+    let node = select;
+    for (let depth = 0; depth < 3 && node && node !== document.body; depth++, node = node.parentElement) {
+        const previous = node.previousElementSibling;
+        const text = clean(previous?.textContent);
+        if (previous && text && text.length <= 60 && !previous.querySelector('select, input, textarea')) return text;
+    }
+    const fromId = (select.id || '').replace(/_?select$/, '').replace(/[_-]+/g, ' ').trim();
+    return fromId ? fromId.charAt(0).toUpperCase() + fromId.slice(1) : 'Choose an option';
+}
+
+function longSelectConfig(select) {
+    const label = labelForSelect(select);
+    return {
+        selector: '*',
+        kind: 'single',
+        title: label,
+        subtitle: '',
+        noneLabel: 'None',
+        searchLabel: 'Search',
+        noun: 'option',
+    };
+}
+
+// ------------------------------------------------------------------ scan
+
+function matchTarget(select) {
+    if (select.closest('.template_element, #character_world_template, #stmui-sheet')) return null;
+    for (const target of LOREBOOK_TARGETS) {
+        if (select.matches(target.selector)) return target;
+    }
+    return null;
+}
+
+function scan() {
+    scanTimer = 0;
+    for (const [select, picker] of pickers) {
+        const wanted = picker.isLong ? settings.longSelects : settings.lorebookPicker;
+        if (!select.isConnected || !active || !wanted) {
+            picker.destroy();
+            pickers.delete(select);
+        }
+    }
+    if (!active) return;
+
+    if (settings.lorebookPicker) {
+        const selector = LOREBOOK_TARGETS.map(target => target.selector).join(',');
+        for (const select of document.querySelectorAll(selector)) {
+            if (pickers.has(select) || !(select instanceof HTMLSelectElement)) continue;
+            const target = matchTarget(select);
+            if (target) pickers.set(select, new Picker(select, target));
+        }
+    }
+
+    if (settings.longSelects) {
+        for (const select of document.querySelectorAll('select:not([multiple])')) {
+            if (pickers.has(select) || select.matches(LONG_SELECT_EXCLUDE)) continue;
+            if (select.closest('#stmui-sheet, .stmui-settings') || select.options.length < LONG_SELECT_MIN_OPTIONS) continue;
+            pickers.set(select, new Picker(select, longSelectConfig(select)));
+        }
+    }
+}
+
+function scheduleScan() {
+    if (scanTimer) return;
+    scanTimer = window.setTimeout(scan, 120);
+}
+
+function startObserver() {
+    if (domObserver) return;
+    const selector = LOREBOOK_TARGETS.map(target => target.selector).join(',') + (settings.longSelects ? ',select' : '');
+    domObserver = new MutationObserver(records => {
+        let rescan = false;
+        let layers = false;
+        let editorChanged = false;
+        for (const record of records) {
+            if (record.target === document.body) layers = true;
+            if (rescan) continue;
+            if (!editorChanged) {
+                for (const node of [...record.addedNodes, ...record.removedNodes]) {
+                    if (node.nodeType === 1 && (node.id === 'curEditTextarea' || node.querySelector?.('#curEditTextarea'))) {
+                        editorChanged = true;
+                        break;
+                    }
+                }
+            }
+            for (const node of record.addedNodes) {
+                if (node.nodeType !== 1 || node.closest?.('#chat')) continue;
+                if (node.matches?.(selector) || node.querySelector?.(selector)) {
+                    rescan = true;
+                    break;
+                }
+            }
+            if (!rescan && settings.longSelects && record.target instanceof HTMLSelectElement && record.addedNodes.length && !pickers.has(record.target)) {
+                rescan = true;
+            }
+            if (!rescan && record.removedNodes.length && pickers.size) {
+                for (const select of pickers.keys()) {
+                    if (!select.isConnected) {
+                        rescan = true;
+                        break;
+                    }
+                }
+            }
+        }
+        if (rescan) scheduleScan();
+        // SillyTavern popups are <dialog>s appended to and removed from <body>.
+        if (layers) scheduleHistorySync();
+        if (editorChanged) syncEditorState();
+    });
+    domObserver.observe(document.body, { childList: true, subtree: true });
+}
+
+function stopObserver() {
+    domObserver?.disconnect();
+    domObserver = null;
+    window.clearTimeout(scanTimer);
+    scanTimer = 0;
+}
+
+// ------------------------------------------------------------- wand entry
+
+function syncWandShortcut() {
+    const existing = document.getElementById('stmui_wand_container');
+    const want = active && settings.wandShortcut && settings.lorebookPicker;
+    if (!want) {
+        existing?.remove();
+        return;
+    }
+    if (existing) return;
+    const menu = document.getElementById('extensionsMenu');
+    if (!menu) return;
+    const item = h('div', {
+        id: 'stmui_wand_lorebooks',
+        class: 'list-group-item flex-container flexGap5 interactable',
+        tabindex: '0',
+        role: 'button',
+        title: 'Choose which lorebooks are active in all chats',
+        onclick: () => {
+            const select = document.querySelector('#world_info');
+            const picker = select && pickers.get(select);
+            // SillyTavern closes the wand menu itself when a menu item is clicked.
+            if (picker) openSheet(picker);
+        },
+    }, [h('div', { class: 'fa-solid fa-book-atlas extensionsMenuExtensionButton' }), h('span', { text: 'Lorebooks' })]);
+    menu.append(h('div', { id: 'stmui_wand_container', class: 'extension_container' }, [item]));
+    const button = document.getElementById('extensionsMenuButton');
+    if (button) button.style.display = '';
+}
+
+// ---------------------------------------------------------- phone extras
+
+const extras = {
+    wired: false,
+    jump: null,
+    jumpFrame: 0,
+    formObserver: null,
+    wakeLock: null,
+    generating: false,
+    wakeTimer: 0,
+    draftTimer: 0,
+    draftKey: null,
+    personaObserver: null,
+};
+
+function motionAllowed() {
+    return settings.motion !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+/** A short vibration. Android only allows it right after a tap. */
+function buzz(pattern = 10) {
+    // Chrome logs an error for vibrate() without a real tap (for example a scripted click).
+    if (active && settings.haptics && navigator.userActivation?.isActive !== false) {
+        try {
+            navigator.vibrate?.(pattern);
+        } catch {
+            // Not allowed here; nothing to do.
+        }
+    }
+}
+
+/**
+ * The send animation runs on its own layer above the button: SillyTavern hides
+ * the button as soon as the reply starts, which would cut an animation on it short.
+ */
+function playSendFx(button) {
+    if (!active || !settings.sendEffect || !settings.chatStyle || !motionAllowed()) return;
+    const rect = button.getBoundingClientRect();
+    if (!rect.width) return;
+    const light = settings.motion === 'light';
+    const fx = h('div', { class: `stmui-send-fx${light ? ' stmui-send-fx-light' : ''}`, 'aria-hidden': 'true' }, [
+        h('span', { class: 'stmui-send-ring' }),
+        light ? null : h('span', { class: 'stmui-send-ring stmui-send-ring-2' }),
+        ...(light ? [] : Array.from({ length: 6 }, (_, i) => h('span', { class: 'stmui-send-spark', style: `--i: ${i}` }))),
+        h('span', { class: 'stmui-send-plane' }, [svgIcon('send')]),
+    ]);
+    fx.style.left = `${rect.left + rect.width / 2}px`;
+    fx.style.top = `${rect.top + rect.height / 2}px`;
+    document.body.append(fx);
+    button.classList.remove('stmui-launch');
+    void button.offsetWidth;
+    button.classList.add('stmui-launch');
+    setTimeout(() => {
+        fx.remove();
+        button.classList.remove('stmui-launch');
+    }, 900);
+}
+
+function onSendPointerDown(event) {
+    if (!active || event.button > 0) return;
+    if (event.target.closest?.('#send_but')) buzz(12);
+}
+
+function onSendClick(event) {
+    if (!active) return;
+    const button = event.target.closest?.('#send_but');
+    if (button) playSendFx(button);
+}
+
+// -- jump to latest
+
+function onChatScroll() {
+    if (extras.jumpFrame) return;
+    extras.jumpFrame = requestAnimationFrame(() => {
+        extras.jumpFrame = 0;
+        const chat = document.getElementById('chat');
+        if (!chat || !extras.jump) return;
+        const distance = chat.scrollHeight - chat.scrollTop - chat.clientHeight;
+        extras.jump.classList.toggle('stmui-jump-on', distance > Math.max(320, chat.clientHeight * 0.7));
+    });
+}
+
+function syncJumpButton() {
+    const chat = document.getElementById('chat');
+    const sheld = document.getElementById('sheld');
+    const want = active && settings.jumpButton && chat && sheld;
+    if (!want) {
+        extras.jump?.remove();
+        extras.jump = null;
+        chat?.removeEventListener('scroll', onChatScroll);
+        cancelAnimationFrame(extras.jumpFrame);
+        extras.jumpFrame = 0;
+        extras.formObserver?.disconnect();
+        extras.formObserver = null;
+        sheld?.style.removeProperty('--stmui-form-h');
+        return;
+    }
+    if (extras.jump) return;
+    extras.jump = h('button', {
+        type: 'button',
+        class: 'stmui-jump',
+        'aria-label': 'Jump to the latest message',
+        title: 'Latest message',
+        onclick: () => {
+            buzz(8);
+            chat.scrollTo({ top: chat.scrollHeight, behavior: motionAllowed() ? 'smooth' : 'auto' });
+        },
+    }, [ui('arrow-down')]);
+    shieldFromDrawerAutoClose(extras.jump);
+    sheld.append(extras.jump);
+    chat.addEventListener('scroll', onChatScroll, { passive: true });
+    // Sit just above the message box, however tall it grows.
+    const form = document.getElementById('form_sheld');
+    if (form && 'ResizeObserver' in window) {
+        extras.formObserver = new ResizeObserver(() => sheld.style.setProperty('--stmui-form-h', `${Math.round(form.offsetHeight)}px`));
+        extras.formObserver.observe(form);
+    }
+    onChatScroll();
+}
+
+// -- drafts
+
+function draftKeyNow() {
+    const context = ctx();
+    const chatId = context.getCurrentChatId?.() ?? context.chatId;
+    if (!chatId) return null;
+    const owner = context.groupId ? `g:${context.groupId}` : (context.characterId !== undefined ? `c:${context.characters?.[context.characterId]?.avatar ?? context.characterId}` : null);
+    return owner ? `stmui_draft:${owner}:${chatId}` : null;
+}
+
+function readDraft(key) {
+    try {
+        return key ? localStorage.getItem(key) : null;
+    } catch {
+        return null;
+    }
+}
+
+function writeDraft(key, value) {
+    if (!key) return;
+    try {
+        if (value && value.trim()) localStorage.setItem(key, value);
+        else localStorage.removeItem(key);
+    } catch {
+        // Storage full or blocked: drafts are a convenience only.
+    }
+}
+
+function onDraftInput(event) {
+    if (!active || !settings.saveDrafts || event.target?.id !== 'send_textarea') return;
+    window.clearTimeout(extras.draftTimer);
+    const value = event.target.value;
+    const key = extras.draftKey ?? draftKeyNow();
+    extras.draftTimer = window.setTimeout(() => writeDraft(key, value), 400);
+}
+
+/** Called when the chat changes: put away the old chat's draft and bring back this one's. */
+function restoreDraft() {
+    if (!active || !settings.saveDrafts) return;
+    const textarea = document.getElementById('send_textarea');
+    if (!textarea) return;
+    window.clearTimeout(extras.draftTimer);
+    const previous = extras.draftKey;
+    const next = draftKeyNow();
+    extras.draftKey = next;
+    if (previous && previous === next) return;
+    let changed = false;
+    const current = textarea.value;
+    if (current.trim()) {
+        if (previous) writeDraft(previous, current);
+        // SillyTavern keeps one copy of the box across reloads; if that text is
+        // another chat's draft, it stays saved there instead of following you here.
+        const owner = previous || draftKeyWithText(current, next);
+        if (owner && owner !== next && readDraft(owner) === current) {
+            textarea.value = '';
+            changed = true;
+        }
+    }
+    const saved = readDraft(next);
+    if (saved && !textarea.value.trim()) {
+        textarea.value = saved;
+        changed = true;
+    }
+    // Let SillyTavern resize the box and update its own saved copy.
+    if (changed) textarea.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+function draftKeyWithText(text, except) {
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key?.startsWith('stmui_draft:') && key !== except && localStorage.getItem(key) === text) return key;
+        }
+    } catch {
+        // Storage blocked.
+    }
+    return null;
+}
+
+function clearDraft() {
+    window.clearTimeout(extras.draftTimer);
+    writeDraft(extras.draftKey ?? draftKeyNow(), '');
+}
+
+// -- keep the screen on while a reply streams in
+
+async function setAwake(on) {
+    window.clearTimeout(extras.wakeTimer);
+    if (!on) {
+        const lock = extras.wakeLock;
+        extras.wakeLock = null;
+        lock?.release?.().catch(() => {});
+        return;
+    }
+    if (!active || !settings.keepAwake || extras.wakeLock || !navigator.wakeLock || document.visibilityState !== 'visible') return;
+    try {
+        const lock = await navigator.wakeLock.request('screen');
+        extras.wakeLock = lock;
+        lock.addEventListener('release', () => {
+            if (extras.wakeLock === lock) extras.wakeLock = null;
+        });
+        // Never hold the screen on forever if an end event goes missing.
+        extras.wakeTimer = window.setTimeout(() => setAwake(false), 10 * 60 * 1000);
+    } catch {
+        // Not allowed (battery saver, insecure page): just skip it.
+    }
+}
+
+function onGenerating(on) {
+    extras.generating = on;
+    setAwake(on);
+}
+
+function onVisibility() {
+    // Android drops the lock when you leave the tab; take it back on return.
+    if (document.visibilityState === 'visible' && extras.generating) setAwake(true);
+}
+
+// -- message menu
+
+const MESSAGE_ACTION_ORDER = ['mes_copy', 'mes_edit', 'mes_swipe_picker', 'mes_create_branch', 'mes_create_bookmark', 'mes_hide', 'mes_unhide', 'mes_translate', 'mes_narrate', 'sd_message_gen', 'mes_embed', 'mes_prompt'];
+
+function messageActionLabel(button) {
+    const title = (button.getAttribute('title') || '').split('\n')[0].trim();
+    if (title) return title;
+    if (button.classList.contains('mes_bookmark')) return 'Open checkpoint';
+    return 'Action';
+}
+
+/**
+ * In edit mode SillyTavern's ⧉ button duplicates the message, and the copy lands
+ * below a long message, off screen, so it looks like nothing happened. Ask which
+ * one you meant: copy the text, or duplicate the message.
+ */
+let passEditCopy = false;
+
+function onEditCopyClick(event) {
+    if (!active || !settings.messageMenu) return;
+    const button = event.target.closest?.('#chat .mes_edit_copy');
+    if (!button) return;
+    if (passEditCopy) {
+        passEditCopy = false;
+        return;
+    }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    buzz(8);
+    const message = button.closest('.mes');
+    const textOf = () => message?.querySelector('.edit_textarea, #curEditTextarea')?.value ?? '';
+    showSheet(new MenuSheet({
+        title: 'Copy',
+        subtitle: 'What would you like to do?',
+        fill: body => body.append(h('div', { class: 'stmui-menu-list' }, [
+            h('button', {
+                type: 'button',
+                class: 'stmui-menu-row',
+                onclick: async () => {
+                    const text = textOf();
+                    closeSheet(true);
+                    const ok = await copyText(text);
+                    if (ok) globalThis.toastr?.success(t('Text copied.'), '', { timeOut: 2000 });
+                    else globalThis.toastr?.error(t('Your browser blocked copying. Select the text and copy it instead.'), t('Could not copy'));
+                },
+            }, [ui('copy', 'stmui-menu-row-icon'), h('span', { class: 'stmui-row-text' }, [
+                h('span', { text: 'Copy text' }),
+                h('small', { text: 'Put the message text on the clipboard.' }),
+            ])]),
+            h('button', {
+                type: 'button',
+                class: 'stmui-menu-row',
+                onclick: () => {
+                    closeSheet(true);
+                    const count = ctx().chat?.length ?? 0;
+                    passEditCopy = true;
+                    button.click();
+                    // Say where the copy went once SillyTavern has added it.
+                    const check = (tries = 0) => {
+                        if ((ctx().chat?.length ?? 0) > count) globalThis.toastr?.success(t('A copy of the message was added right below it.'), '', { timeOut: 3000 });
+                        else if (tries < 40) setTimeout(() => check(tries + 1), 250);
+                    };
+                    check();
+                },
+            }, [ui('file-plus', 'stmui-menu-row-icon'), h('span', { class: 'stmui-row-text' }, [
+                h('span', { text: 'Duplicate message' }),
+                h('small', { text: 'Add a second copy of this message to the chat, right below it.' }),
+            ])]),
+        ])),
+    }));
+}
+
+function onMessageMenuClick(event) {
+    if (!active || !settings.messageMenu) return;
+    const hint = event.target.closest?.('#chat .extraMesButtonsHint');
+    if (!hint) return;
+    const message = hint.closest('.mes');
+    if (!message) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    buzz(8);
+    openMessageMenu(message);
+}
+
+/**
+ * Copies text even where the browser has no clipboard API: SillyTavern opened by a
+ * network address (http://192.168...) is not a "secure" page, so Chrome hides it.
+ */
+function copyWithFallback(text) {
+    const area = h('textarea', { readonly: '', 'aria-hidden': 'true' });
+    area.value = text;
+    // Off screen, 16px so Android does not zoom, inside any open dialog so it can be focused.
+    area.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;font-size:16px;';
+    (document.querySelector('dialog[open]:last-of-type') ?? document.body).append(area);
+    area.focus({ preventScroll: true });
+    area.select();
+    area.setSelectionRange(0, text.length);
+    let ok = false;
+    try {
+        ok = document.execCommand('copy');
+    } catch {
+        ok = false;
+    }
+    area.remove();
+    return ok;
+}
+
+async function copyText(text) {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+        try {
+            await navigator.clipboard.writeText(text);
+            return true;
+        } catch {
+            // Permission refused: try the old way below.
+        }
+    }
+    return copyWithFallback(text);
+}
+
+/** SillyTavern's own Copy reads the raw message text; do the same. */
+async function copyMessage(message) {
+    const id = Number(message.getAttribute('mesid'));
+    const text = ctx().chat?.[id]?.mes ?? message.querySelector('.mes_text')?.innerText ?? '';
+    const ok = await copyText(text);
+    if (ok) globalThis.toastr?.success(t('Message copied.'), '', { timeOut: 2000 });
+    else globalThis.toastr?.error(t('Your browser blocked copying. Long-press the text to copy it instead.'), t('Could not copy'));
+}
+
+/**
+ * Without a secure page there is no navigator.clipboard at all, so every copy
+ * button in SillyTavern fails quietly. Give it one that uses the old method.
+ */
+function patchClipboard() {
+    if (navigator.clipboard || window.isSecureContext) return;
+    try {
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: {
+                stmui: true,
+                writeText: text => (copyWithFallback(String(text)) ? Promise.resolve() : Promise.reject(new Error('Copy failed'))),
+            },
+        });
+    } catch {
+        // Read-only in this browser; our own Copy still works.
+    }
+}
+
+function openMessageMenu(message) {
+    const name = message.getAttribute('ch_name') || 'Message';
+    const preview = (message.querySelector('.mes_text')?.textContent ?? '').replace(/\s+/g, ' ').trim();
+    const run = button => {
+        closeSheet(true);
+        if (button.classList.contains('mes_copy')) {
+            copyMessage(message);
+            return;
+        }
+        // Some SillyTavern buttons listen for pointerup rather than click; send both.
+        button.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true }));
+        button.click();
+    };
+    showSheet(new MenuSheet({
+        title: name,
+        subtitle: preview.length > 90 ? `${preview.slice(0, 90)}…` : preview,
+        fill: body => {
+            if (!message.isConnected) {
+                body.append(h('p', { class: 'stmui-menu-foot', text: 'This message is no longer in the chat.' }));
+                return;
+            }
+            const buttons = Array.from(message.querySelectorAll('.mes_buttons .mes_button'))
+                .filter(button => !button.classList.contains('extraMesButtonsHint') && getComputedStyle(button).display !== 'none');
+            const rank = button => {
+                const index = MESSAGE_ACTION_ORDER.findIndex(name => button.classList.contains(name));
+                return index === -1 ? 50 : index;
+            };
+            buttons.sort((a, b) => rank(a) - rank(b));
+            const rows = buttons.map(button => {
+                const faClass = Array.from(button.classList).find(name => name.startsWith('fa-') && !['fa-solid', 'fa-regular', 'fa-fw', 'fa-xs', 'fa-sm', 'fa-lg'].includes(name));
+                return h('button', { type: 'button', class: 'stmui-menu-row', onclick: () => run(button) }, [
+                    faClass ? ui(faClass, 'stmui-menu-row-icon') : ui('sparkles', 'stmui-menu-row-icon'),
+                    h('span', { text: messageActionLabel(button) }),
+                ]);
+            });
+            const edit = message.querySelector('.mes_edit');
+            if (edit && getComputedStyle(edit).display !== 'none') {
+                rows.push(h('button', {
+                    type: 'button',
+                    class: 'stmui-menu-row stmui-menu-row-danger',
+                    onclick: () => {
+                        closeSheet(true);
+                        // SillyTavern deletes from edit mode and asks to confirm first.
+                        edit.click();
+                        setTimeout(() => message.querySelector('.mes_edit_delete')?.click(), 120);
+                    },
+                }, [ui('trash', 'stmui-menu-row-icon'), h('span', { text: 'Delete message' })]));
+            }
+            body.append(h('div', { class: 'stmui-menu-list' }, rows));
+        },
+    }));
+}
+
+// -- personas: list and editor on separate tabs
+
+function syncPersonaTabs() {
+    const block = document.getElementById('persona-management-block');
+    let bar = document.getElementById('stmui_persona_tabs');
+    const want = active && settings.touchSizing && block;
+    if (!want) {
+        bar?.remove();
+        document.querySelector('#persona_controls .stmui-persona-face')?.remove();
+        block?.classList.remove('stmui-persona-split', 'stmui-persona-edit');
+        extras.personaObserver?.disconnect();
+        extras.personaObserver = null;
+        return;
+    }
+    if (!bar) {
+        const tab = (mode, iconName, label) => h('button', {
+            type: 'button',
+            class: 'stmui-seg',
+            'data-mode': mode,
+            onclick: () => {
+                block.classList.toggle('stmui-persona-edit', mode === 'edit');
+                updatePersonaTabs();
+                block.closest('.drawer-content')?.scrollTo?.({ top: 0 });
+            },
+        }, [ui(iconName), h('span', { class: 'stmui-seg-text', text: label })]);
+        bar = h('div', { id: 'stmui_persona_tabs', class: 'stmui-segmented stmui-persona-tabs', role: 'tablist' }, [
+            tab('list', 'users', 'All personas'),
+            tab('edit', 'pencil', 'Edit current'),
+        ]);
+        block.before(bar);
+        block.classList.add('stmui-persona-split');
+        // The list re-renders when you pick someone, and the name changes with it.
+        extras.personaObserver = new MutationObserver(updatePersonaTabs);
+        const name = document.getElementById('your_name');
+        const list = document.getElementById('user_avatar_block');
+        if (name) extras.personaObserver.observe(name, { childList: true, characterData: true, subtree: true });
+        if (list) extras.personaObserver.observe(list, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    }
+    updatePersonaTabs();
+}
+
+function updatePersonaTabs() {
+    const block = document.getElementById('persona-management-block');
+    const bar = document.getElementById('stmui_persona_tabs');
+    if (!block || !bar) return;
+    const editing = block.classList.contains('stmui-persona-edit');
+    const name = document.getElementById('your_name')?.textContent?.trim();
+    for (const button of bar.querySelectorAll('.stmui-seg')) {
+        const on = (button.dataset.mode === 'edit') === editing;
+        button.classList.toggle('stmui-seg-on', on);
+        button.setAttribute('aria-selected', String(on));
+        if (button.dataset.mode === 'edit') {
+            const label = name && name !== '[Persona Name]' ? t('Edit {name}', { name }) : t('Edit current');
+            const text = button.querySelector('.stmui-seg-text');
+            if (text.textContent !== label) text.textContent = label;
+        }
+    }
+    // The current persona's picture next to its name.
+    const controls = document.getElementById('persona_controls');
+    const src = document.querySelector('#user_avatar_block .avatar-container.selected img')?.getAttribute('src');
+    if (controls) {
+        let face = controls.querySelector('.stmui-persona-face');
+        if (!face) {
+            face = h('span', { class: 'stmui-persona-face', 'aria-hidden': 'true' }, [h('img', { alt: '' })]);
+            controls.prepend(face);
+        }
+        const img = face.querySelector('img');
+        face.hidden = !src;
+        if (src && img.getAttribute('src') !== src) img.setAttribute('src', src);
+    }
+}
+
+// -- notifications: swipe one sideways to dismiss it
+
+const toastSwipe = { el: null, x: 0, dx: 0 };
+
+function onToastTouchStart(event) {
+    if (!active || !settings.niceToasts) return;
+    const toast = event.target.closest?.('#toast-container > .toast');
+    if (!toast || event.touches.length !== 1) return;
+    toastSwipe.el = toast;
+    toastSwipe.x = event.touches[0].clientX;
+    toastSwipe.dx = 0;
+    toast.style.transition = 'none';
+}
+
+function onToastTouchMove(event) {
+    const toast = toastSwipe.el;
+    if (!toast) return;
+    toastSwipe.dx = event.touches[0].clientX - toastSwipe.x;
+    toast.style.transform = `translateX(${toastSwipe.dx}px)`;
+    toast.style.opacity = String(Math.max(0.2, 1 - Math.abs(toastSwipe.dx) / 260));
+}
+
+function onToastTouchEnd() {
+    const toast = toastSwipe.el;
+    if (!toast) return;
+    toastSwipe.el = null;
+    toast.style.transition = 'transform 0.22s ease, opacity 0.22s ease';
+    if (Math.abs(toastSwipe.dx) > 80) {
+        toast.style.transform = `translateX(${toastSwipe.dx > 0 ? 120 : -120}%)`;
+        toast.style.opacity = '0';
+        setTimeout(() => {
+            const toastr = globalThis.toastr;
+            if (toastr?.clear) toastr.clear($j()(toast), { force: true });
+            else toast.remove();
+        }, 200);
+    } else {
+        toast.style.transform = '';
+        toast.style.opacity = '';
+    }
+}
+
+// -- picture viewer for chat avatars
+
+let viewer = null;
+
+/** The full-size picture behind a chat thumbnail, where SillyTavern serves one. */
+function fullImageUrl(thumb) {
+    try {
+        const url = new URL(thumb, location.href);
+        if (url.pathname.endsWith('/thumbnail')) {
+            const file = url.searchParams.get('file');
+            const type = url.searchParams.get('type');
+            if (file && type === 'avatar') return `/characters/${encodeURIComponent(file)}`;
+            if (file && type === 'persona') return `/User Avatars/${encodeURIComponent(file)}`;
+        }
+    } catch {
+        // Not a URL we understand; use it as is.
+    }
+    return thumb;
+}
+
+function onAvatarClick(event) {
+    if (!active || !settings.imageViewer) return;
+    const avatar = event.target.closest?.('#chat .mes .avatar');
+    const img = avatar?.querySelector('img');
+    if (!img?.getAttribute('src')) return;
+    // Stop SillyTavern's small floating window from opening as well.
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    buzz(8);
+    const message = avatar.closest('.mes');
+    openViewer({
+        thumb: img.getAttribute('src'),
+        full: fullImageUrl(img.getAttribute('src')),
+        title: message?.getAttribute('ch_name') || 'Picture',
+    });
+}
+
+class Viewer {
+    constructor({ thumb, full, title }) {
+        this.full = full;
+        this.title = title;
+        this.closing = false;
+        this.state = { scale: 1, x: 0, y: 0, rot: 0 };
+        this.pointers = new Map();
+        this.lastTap = { t: 0, x: 0, y: 0 };
+        this.tapTimer = 0;
+
+        this.img = h('img', { class: 'stmui-viewer-img', alt: title, draggable: 'false', src: thumb });
+        if (full && full !== thumb) {
+            const loader = new Image();
+            loader.onload = () => {
+                if (!this.closing) this.img.src = full;
+            };
+            loader.src = full;
+        }
+        const button = (iconName, label, onclick, extra = '') => h('button', {
+            type: 'button', class: `stmui-viewer-btn ${extra}`, 'aria-label': label, title: label, onclick,
+        }, [ui(iconName)]);
+        this.zoomButton = button('zoom-in', 'Zoom in', () => this.toggleZoom());
+        this.stage = h('div', { class: 'stmui-viewer-stage' }, [this.img]);
+        this.dialog = h('dialog', { class: 'stmui-viewer', 'aria-label': title }, [
+            h('div', { class: 'stmui-viewer-top' }, [
+                h('span', { class: 'stmui-viewer-title', text: title }),
+                button('x', 'Close', () => closeViewer(), 'stmui-viewer-close'),
+            ]),
+            this.stage,
+            h('div', { class: 'stmui-viewer-bar' }, [
+                this.zoomButton,
+                button('rotate-cw', 'Rotate', () => this.rotate()),
+                button('external', 'Open full size', () => window.open(this.full, '_blank', 'noopener')),
+                button('download', 'Save picture', () => this.download()),
+            ]),
+        ]);
+        shieldFromDrawerAutoClose(this.dialog);
+        this.dialog.addEventListener('cancel', event => {
+            event.preventDefault();
+            closeViewer();
+        });
+        this.stage.addEventListener('pointerdown', event => this.down(event));
+        this.stage.addEventListener('pointermove', event => this.move(event));
+        for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.stage.addEventListener(type, event => this.up(event));
+        this.stage.addEventListener('wheel', event => {
+            event.preventDefault();
+            this.zoomAt(this.state.scale * (event.deltaY < 0 ? 1.2 : 1 / 1.2), event.clientX, event.clientY);
+        }, { passive: false });
+    }
+
+    center() {
+        const rect = this.stage.getBoundingClientRect();
+        return { cx: rect.left + rect.width / 2, cy: rect.top + rect.height / 2 };
+    }
+
+    apply(animate = false) {
+        const { scale, x, y, rot } = this.state;
+        this.img.style.transition = animate ? 'transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+        this.img.style.transform = `translate(${x}px, ${y}px) scale(${scale}) rotate(${rot}deg)`;
+        this.dialog.classList.toggle('stmui-viewer-zoomed', scale > 1.01);
+        const icon = scale > 1.01 ? 'zoom-out' : 'zoom-in';
+        if (this.zoomButton.dataset.icon !== icon) {
+            this.zoomButton.dataset.icon = icon;
+            this.zoomButton.replaceChildren(ui(icon));
+            this.zoomButton.setAttribute('aria-label', scale > 1.01 ? 'Zoom out' : 'Zoom in');
+        }
+    }
+
+    /** Keeps the picture from being dragged off screen. */
+    clamp() {
+        const { scale } = this.state;
+        const width = this.img.offsetWidth * scale;
+        const height = this.img.offsetHeight * scale;
+        const rect = this.stage.getBoundingClientRect();
+        const maxX = Math.max(0, (width - rect.width) / 2);
+        const maxY = Math.max(0, (height - rect.height) / 2);
+        this.state.x = Math.min(maxX, Math.max(-maxX, this.state.x));
+        this.state.y = Math.min(maxY, Math.max(-maxY, this.state.y));
+    }
+
+    zoomAt(next, px, py, animate = false) {
+        const scale = Math.min(6, Math.max(1, next));
+        const { cx, cy } = this.center();
+        // Keep the point under the finger in place while the scale changes.
+        const qx = (px - cx - this.state.x) / this.state.scale;
+        const qy = (py - cy - this.state.y) / this.state.scale;
+        this.state.x = px - cx - scale * qx;
+        this.state.y = py - cy - scale * qy;
+        this.state.scale = scale;
+        if (scale === 1) {
+            this.state.x = 0;
+            this.state.y = 0;
+        }
+        this.clamp();
+        this.apply(animate);
+    }
+
+    toggleZoom(px, py) {
+        const { cx, cy } = this.center();
+        if (this.state.scale > 1.01) this.zoomAt(1, cx, cy, true);
+        else this.zoomAt(2.5, px ?? cx, py ?? cy, true);
+    }
+
+    rotate() {
+        this.state.rot += 90;
+        this.state.scale = 1;
+        this.state.x = 0;
+        this.state.y = 0;
+        this.apply(true);
+    }
+
+    download() {
+        const name = `${this.title.replace(/[\\/:*?"<>|]+/g, '_') || 'picture'}.png`;
+        const link = h('a', { href: this.full, download: name });
+        document.body.append(link);
+        link.click();
+        link.remove();
+    }
+
+    down(event) {
+        try {
+            this.stage.setPointerCapture?.(event.pointerId);
+        } catch {
+            // The pointer is already gone; carry on without capture.
+        }
+        this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        this.moved = false;
+        if (this.pointers.size === 2) {
+            const [a, b] = [...this.pointers.values()];
+            this.pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), scale: this.state.scale };
+        } else if (this.pointers.size === 1) {
+            this.drag = { x: event.clientX, y: event.clientY, sx: this.state.x, sy: this.state.y };
+            this.dismissY = 0;
+        }
+    }
+
+    move(event) {
+        if (!this.pointers.has(event.pointerId)) return;
+        this.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+        if (this.pointers.size === 2 && this.pinch) {
+            const [a, b] = [...this.pointers.values()];
+            const dist = Math.hypot(a.x - b.x, a.y - b.y);
+            this.moved = true;
+            this.zoomAt(this.pinch.scale * (dist / this.pinch.dist), (a.x + b.x) / 2, (a.y + b.y) / 2);
+            return;
+        }
+        if (this.pointers.size !== 1 || !this.drag) return;
+        const dx = event.clientX - this.drag.x;
+        const dy = event.clientY - this.drag.y;
+        if (Math.abs(dx) > 6 || Math.abs(dy) > 6) this.moved = true;
+        if (this.state.scale > 1.01) {
+            this.state.x = this.drag.sx + dx;
+            this.state.y = this.drag.sy + dy;
+            this.clamp();
+            this.apply();
+        } else if (dy > 0) {
+            // Pull down to close, like a photo app.
+            this.dismissY = dy;
+            this.img.style.transition = 'none';
+            this.img.style.transform = `translate(0, ${dy}px) scale(${1 - Math.min(dy, 300) / 1500}) rotate(${this.state.rot}deg)`;
+            this.dialog.style.setProperty('--stmui-viewer-fade', String(Math.max(0, 1 - dy / 350)));
+        }
+    }
+
+    up(event) {
+        if (!this.pointers.has(event.pointerId)) return;
+        this.pointers.delete(event.pointerId);
+        if (this.pointers.size < 2) this.pinch = null;
+        if (this.pointers.size) return;
+        this.drag = null;
+        if (this.dismissY > 110) {
+            closeViewer();
+            return;
+        }
+        if (this.dismissY) {
+            this.dismissY = 0;
+            this.dialog.style.removeProperty('--stmui-viewer-fade');
+            this.apply(true);
+            return;
+        }
+        if (this.moved || event.type !== 'pointerup') return;
+        // Double tap zooms in on that spot; a single tap shows or hides the buttons.
+        const now = Date.now();
+        const near = Math.hypot(event.clientX - this.lastTap.x, event.clientY - this.lastTap.y) < 30;
+        if (now - this.lastTap.t < 300 && near) {
+            window.clearTimeout(this.tapTimer);
+            this.lastTap.t = 0;
+            this.toggleZoom(event.clientX, event.clientY);
+            return;
+        }
+        this.lastTap = { t: now, x: event.clientX, y: event.clientY };
+        this.tapTimer = window.setTimeout(() => this.dialog.classList.toggle('stmui-viewer-bare'), 300);
+    }
+}
+
+function openViewer(options) {
+    closeViewer(true);
+    viewer = new Viewer(options);
+    document.body.append(viewer.dialog);
+    viewer.dialog.showModal();
+    requestAnimationFrame(() => viewer?.dialog.classList.add('stmui-viewer-open'));
+    scheduleHistorySync();
+}
+
+function closeViewer(immediate = false) {
+    const current = viewer;
+    if (!current || current.closing) return;
+    current.closing = true;
+    viewer = null;
+    window.clearTimeout(current.tapTimer);
+    const finish = () => {
+        if (current.dialog.open) current.dialog.close();
+        current.dialog.remove();
+    };
+    if (immediate) finish();
+    else {
+        current.dialog.style.pointerEvents = 'none';
+        current.dialog.classList.remove('stmui-viewer-open');
+        setTimeout(finish, 220);
+    }
+    scheduleHistorySync();
+}
+
+// -- translate the chat
+
+/**
+ * Uses SillyTavern's built-in Chat Translation (Google Translate through the
+ * SillyTavern server by default, no key needed). The original text is never
+ * changed: translations are shown on top, like SillyTavern's own feature, but
+ * several messages are translated at once, newest first, so it feels instant.
+ */
+const translation = { running: false, cancel: false, status: null };
+const TRANSLATE_WORKERS = 4;
+const FALLBACK_LANGUAGES = [
+    ['ar', 'Arabic'], ['zh-CN', 'Chinese (Simplified)'], ['nl', 'Dutch'], ['en', 'English'], ['fr', 'French'], ['de', 'German'],
+    ['hi', 'Hindi'], ['id', 'Indonesian'], ['it', 'Italian'], ['ja', 'Japanese'], ['ko', 'Korean'], ['pl', 'Polish'],
+    ['pt', 'Portuguese'], ['ru', 'Russian'], ['es', 'Spanish'], ['th', 'Thai'], ['tr', 'Turkish'], ['uk', 'Ukrainian'], ['vi', 'Vietnamese'],
+];
+
+async function translatorModule() {
+    if (ctx().extensionSettings?.disabledExtensions?.includes('translate')) return null;
+    try {
+        const module = await import('/scripts/extensions/translate/index.js');
+        return typeof module.translate === 'function' ? module : null;
+    } catch {
+        return null;
+    }
+}
+
+function translateSettings() {
+    return ctx().extensionSettings?.translate ?? null;
+}
+
+function languageOptions() {
+    const select = document.getElementById('translation_target_language');
+    if (select?.options.length) return Array.from(select.options).map(option => ({ value: option.value, label: option.textContent.trim() }));
+    return FALLBACK_LANGUAGES.map(([value, label]) => ({ value, label }));
+}
+
+function languageName(code) {
+    return languageOptions().find(language => language.value === code)?.label ?? code;
+}
+
+/** The language the chat is shown in right now, or null for the original. */
+function chatLanguage() {
+    const chat = ctx().chat ?? [];
+    const translated = chat.find(message => message?.extra?.display_text);
+    if (!translated) return null;
+    return translated.extra.stmui_lang ?? translateSettings()?.target_language ?? null;
+}
+
+function setTargetLanguage(code) {
+    const options = translateSettings();
+    if (options) {
+        options.target_language = code;
+        const select = document.getElementById('translation_target_language');
+        if (select) select.value = code;
+        ctx().saveSettingsDebounced?.();
+    }
+    settings.recentLanguages = [code, ...(settings.recentLanguages ?? []).filter(item => item !== code)].slice(0, 5);
+    saveSettings();
+}
+
+function translateStatus(text, { done = false, failed = false } = {}) {
+    let status = translation.status;
+    if (!status) {
+        status = h('div', { class: 'stmui-banner stmui-banner-info', role: 'status', 'aria-live': 'polite' }, [
+            ui('languages', 'stmui-banner-icon'),
+            h('span', { class: 'stmui-banner-text' }, [h('b'), h('small')]),
+            h('button', {
+                type: 'button',
+                class: 'stmui-banner-btn',
+                onclick: () => {
+                    translation.cancel = true;
+                },
+            }, [t('Stop')]),
+        ]);
+        shieldFromDrawerAutoClose(status);
+        document.body.append(status);
+        translation.status = status;
+    }
+    const [title, note] = status.querySelectorAll('.stmui-banner-text > *');
+    title.textContent = text;
+    note.textContent = failed ? t('Some messages could not be translated. Check your internet connection.') : '';
+    note.hidden = !failed;
+    status.querySelector('.stmui-banner-btn').hidden = done;
+    status.classList.toggle('stmui-banner-ok', done && !failed);
+    if (done) {
+        setTimeout(() => {
+            if (translation.status !== status || translation.running) return;
+            status.classList.add('stmui-banner-out');
+            setTimeout(() => status.remove(), 250);
+            translation.status = null;
+        }, failed ? 5000 : 1800);
+    }
+}
+
+async function translateChat(code) {
+    if (translation.running) return;
+    const module = await translatorModule();
+    if (!module) {
+        globalThis.toastr?.error(t('Turn on "Chat Translation" in Extensions → Manage extensions.'), t('Translation is off'));
+        return;
+    }
+    setTargetLanguage(code);
+    const context = ctx();
+    const chat = context.chat ?? [];
+    const chatId = context.getCurrentChatId?.();
+    const todo = [];
+    // Newest first: the messages on screen change right away.
+    for (let id = chat.length - 1; id >= 0; id--) {
+        const message = chat[id];
+        if (!message || message.is_system || !String(message.mes ?? '').trim()) continue;
+        if (message.extra?.display_text && message.extra?.stmui_lang === code) continue;
+        todo.push(id);
+    }
+    const name = languageName(code);
+    if (!todo.length) {
+        translateStatus(t('Already in {lang}', { lang: name }), { done: true });
+        return;
+    }
+    translation.running = true;
+    translation.cancel = false;
+    const total = todo.length;
+    let done = 0;
+    let failed = 0;
+    translateStatus(t('Translating to {lang}… {done}/{total}', { lang: name, done, total }));
+    const worker = async () => {
+        while (todo.length && !translation.cancel) {
+            if (ctx().getCurrentChatId?.() !== chatId) {
+                translation.cancel = true;
+                break;
+            }
+            const id = todo.shift();
+            const message = ctx().chat?.[id];
+            if (!message) continue;
+            try {
+                const source = context.substituteParams ? context.substituteParams(message.mes, { name2Override: message.name }) : message.mes;
+                const text = await module.translate(source, code);
+                if (typeof message.extra !== 'object' || !message.extra) message.extra = {};
+                message.extra.display_text = text;
+                message.extra.stmui_lang = code;
+                context.updateMessageBlock?.(Number(id), message);
+            } catch (error) {
+                failed++;
+                console.debug(LOG, 'Translation failed for message', id, error);
+            }
+            done++;
+            if (!translation.cancel) translateStatus(t('Translating to {lang}… {done}/{total}', { lang: name, done, total }));
+        }
+    };
+    await Promise.all(Array.from({ length: TRANSLATE_WORKERS }, worker));
+    translation.running = false;
+    if (ctx().getCurrentChatId?.() === chatId && done) await ctx().saveChat?.();
+    shell?.update();
+    if (translation.cancel) translateStatus(t('Translation stopped'), { done: true });
+    else translateStatus(failed === total ? t('Could not reach the translator') : t('Chat shown in {lang}', { lang: name }), { done: true, failed: failed > 0 });
+}
+
+async function showOriginal() {
+    translation.cancel = true;
+    const context = ctx();
+    let changed = false;
+    (context.chat ?? []).forEach((message, id) => {
+        if (!message?.extra?.display_text && !message?.extra?.reasoning_display_text) return;
+        delete message.extra.display_text;
+        delete message.extra.reasoning_display_text;
+        delete message.extra.stmui_lang;
+        context.updateMessageBlock?.(id, message);
+        changed = true;
+    });
+    if (changed) await context.saveChat?.();
+    shell?.update();
+    translateStatus(t('Showing the original text'), { done: true });
+}
+
+function setAutoTranslate(on) {
+    const options = translateSettings();
+    if (!options) return;
+    options.auto_mode = on ? 'responses' : 'none';
+    const select = document.getElementById('translation_auto_mode');
+    if (select) select.value = options.auto_mode;
+    ctx().saveSettingsDebounced?.();
+}
+
+function openTranslateSheet() {
+    const current = chatLanguage();
+    const inChat = !!(ctx().groupId || ctx().characterId !== undefined);
+    showSheet(new MenuSheet({
+        title: t('Translate chat'),
+        subtitle: current ? t('Showing {lang}. The original text is kept.', { lang: languageName(current) }) : t('Pick a language. The original text is kept.'),
+        fill: body => {
+            if (!inChat) {
+                body.append(h('p', { class: 'stmui-menu-foot', text: t('Open a chat first.') }));
+                return;
+            }
+            const top = [];
+            if (current) {
+                top.push(h('button', {
+                    type: 'button',
+                    class: 'stmui-menu-row',
+                    onclick: () => {
+                        closeSheet(true);
+                        showOriginal();
+                    },
+                }, [ui('reset', 'stmui-menu-row-icon'), h('span', { text: t('Show original') })]));
+            }
+            const auto = h('input', { type: 'checkbox', class: 'stmui-switch', role: 'switch' });
+            auto.checked = ['responses', 'both'].includes(translateSettings()?.auto_mode);
+            auto.addEventListener('change', () => setAutoTranslate(auto.checked));
+            top.push(h('label', { class: 'stmui-switch-row' }, [
+                h('span', { class: 'stmui-switch-text' }, [h('span', { text: t('Translate new replies too') }), h('small', { text: t('Each new reply is shown in the chosen language.') })]),
+                auto,
+            ]));
+            body.append(h('div', { class: 'stmui-menu-list' }, top));
+
+            const all = languageOptions();
+            const recent = (settings.recentLanguages ?? []).map(code => all.find(language => language.value === code)).filter(Boolean);
+            const languageRow = language => h('button', {
+                type: 'button',
+                class: `stmui-menu-row stmui-choice ${language.value === current ? 'stmui-choice-on' : ''}`,
+                'data-search': normalizeText(`${language.label} ${language.value}`),
+                onclick: () => {
+                    closeSheet(true);
+                    buzz(8);
+                    translateChat(language.value);
+                },
+            }, [h('span', { text: language.label }), language.value === current ? ui('check', 'stmui-menu-row-icon') : null]);
+            const search = h('input', { type: 'search', class: 'text_pole stmui-choice-search', placeholder: t('Search languages'), 'aria-label': t('Search languages') });
+            const recentBlock = recent.length ? [h('p', { class: 'stmui-menu-heading', text: t('Recent') }), h('div', { class: 'stmui-menu-list' }, recent.map(languageRow))] : [];
+            const allRows = all.map(languageRow);
+            const allHeading = h('p', { class: 'stmui-menu-heading', text: t('All languages') });
+            search.addEventListener('input', () => {
+                const words = normalizeText(search.value).split(/\s+/).filter(Boolean);
+                for (const row of allRows) row.hidden = !words.every(word => row.dataset.search.includes(word));
+                for (const element of recentBlock) element.hidden = words.length > 0;
+            });
+            body.append(h('p', { class: 'stmui-menu-heading', text: t('Languages') }), search, ...recentBlock, allHeading, h('div', { class: 'stmui-menu-list' }, allRows));
+            const provider = translateSettings()?.provider ?? 'google';
+            const providerName = { google: 'Google Translate', deepl: 'DeepL', bing: 'Bing', yandex: 'Yandex', libre: 'LibreTranslate', lingva: 'Lingva', deeplx: 'DeepLX', oneringtranslator: 'OneRingTranslator' }[provider] ?? provider;
+            body.append(h('p', { class: 'stmui-menu-foot', text: t('Uses {provider} through your SillyTavern server. You can change it in Extensions → Chat Translation.', { provider: providerName }) }));
+        },
+    }));
+}
+
+// -- long-press a message for its menu
+
+const press = { timer: 0, x: 0, y: 0, fired: 0 };
+
+function onMessagePressStart(event) {
+    if (!active || !settings.messageMenu || !settings.longPress || event.pointerType === 'mouse') return;
+    const message = event.target.closest?.('#chat .mes');
+    if (!message || event.target.closest('textarea, input, a, button, .mes_button, .menu_button, .avatar, .swipe_left, .swipe_right, .mes_reasoning_summary, #curEditTextarea')) return;
+    if (message.querySelector('#curEditTextarea')) return;
+    window.clearTimeout(press.timer);
+    press.x = event.clientX;
+    press.y = event.clientY;
+    press.timer = window.setTimeout(() => {
+        press.timer = 0;
+        press.fired = Date.now();
+        window.getSelection?.()?.removeAllRanges();
+        buzz(15);
+        openMessageMenu(message);
+    }, 520);
+}
+
+function onMessagePressMove(event) {
+    if (press.timer && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 10) {
+        window.clearTimeout(press.timer);
+        press.timer = 0;
+    }
+}
+
+function onMessagePressEnd() {
+    window.clearTimeout(press.timer);
+    press.timer = 0;
+}
+
+/** After a long-press opened the menu, swallow the tap and the system menu that follow. */
+function onPressAfterEffects(event) {
+    if (press.fired && Date.now() - press.fired < 700) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+    }
+}
+
+// -- "can't reach SillyTavern" banner
+
+const server = { down: false, timer: 0, banner: null, busy: false };
+
+async function serverReachable() {
+    try {
+        // Any answer at all means the server is up; only a network failure counts.
+        await fetch('/api/ping', { method: 'POST', headers: ctx().getRequestHeaders?.() ?? {}, cache: 'no-store' });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+function scheduleServerCheck(delay) {
+    window.clearTimeout(server.timer);
+    if (!active || !settings.serverWatch) return;
+    server.timer = window.setTimeout(checkServer, delay);
+}
+
+async function checkServer() {
+    if (!active || !settings.serverWatch || server.busy) return;
+    if (document.visibilityState !== 'visible') {
+        scheduleServerCheck(30000);
+        return;
+    }
+    server.busy = true;
+    const up = await serverReachable();
+    server.busy = false;
+    if (!up && !server.down) {
+        server.down = true;
+        showServerBanner();
+    } else if (up && server.down) {
+        server.down = false;
+        showServerBanner(true);
+    }
+    // Check often while it is down, rarely while all is well.
+    scheduleServerCheck(server.down ? 3000 : 30000);
+}
+
+function showServerBanner(back = false) {
+    server.banner?.remove();
+    server.banner = null;
+    if (!active) return;
+    const banner = h('div', { class: `stmui-banner ${back ? 'stmui-banner-ok' : ''}`, role: 'status', 'aria-live': 'polite' }, [
+        ui(back ? 'circle-check' : 'plug', 'stmui-banner-icon'),
+        h('span', { class: 'stmui-banner-text' }, back
+            ? [h('b', { text: t('Back online') })]
+            : [h('b', { text: t("Can't reach SillyTavern") }), h('small', { text: t('Is Termux still running? This reconnects by itself when the server is back.') })]),
+        back ? null : h('button', {
+            type: 'button',
+            class: 'stmui-banner-btn',
+            onclick: () => {
+                buzz(8);
+                checkServer();
+            },
+        }, [t('Retry')]),
+    ]);
+    shieldFromDrawerAutoClose(banner);
+    document.body.append(banner);
+    server.banner = banner;
+    if (back) {
+        setTimeout(() => {
+            if (server.banner === banner) {
+                banner.classList.add('stmui-banner-out');
+                setTimeout(() => banner.remove(), 250);
+                server.banner = null;
+            }
+        }, 2200);
+    }
+}
+
+function syncServerWatch() {
+    if (active && settings.serverWatch) scheduleServerCheck(server.down ? 1000 : 5000);
+    else {
+        window.clearTimeout(server.timer);
+        server.down = false;
+        server.banner?.remove();
+        server.banner = null;
+    }
+}
+
+// -- choice sheets (quick switcher)
+
+/**
+ * A sheet that lists choices with a search box when the list is long.
+ * @param {{ title: string, subtitle?: string, options: { value: string, label: string, note?: string, image?: string }[], current?: string, onPick: (value: string) => void }} config
+ */
+function openChoiceSheet({ title, subtitle = '', options, current, onPick }) {
+    showSheet(new MenuSheet({
+        title,
+        subtitle,
+        fill: body => {
+            const rows = options.map(option => {
+                const on = option.value === current;
+                return h('button', {
+                    type: 'button',
+                    class: `stmui-menu-row stmui-choice ${on ? 'stmui-choice-on' : ''}`,
+                    'data-search': normalizeText(`${option.label} ${option.note ?? ''}`),
+                    'aria-pressed': String(on),
+                    onclick: () => {
+                        closeSheet(true);
+                        if (option.value !== current) onPick(option.value);
+                    },
+                }, [
+                    option.image ? h('img', { class: 'stmui-choice-img', src: option.image, alt: '', loading: 'lazy' }) : null,
+                    h('span', { class: 'stmui-row-text' }, [
+                        h('span', { text: option.label }),
+                        option.note ? h('small', { text: option.note }) : null,
+                    ]),
+                    on ? ui('check', 'stmui-menu-row-icon') : null,
+                ]);
+            });
+            if (options.length > 8) {
+                const search = h('input', { type: 'search', class: 'text_pole stmui-choice-search', placeholder: t('Search'), 'aria-label': t('Search') });
+                search.addEventListener('input', () => {
+                    const words = normalizeText(search.value).split(/\s+/).filter(Boolean);
+                    for (const row of rows) row.hidden = !words.every(word => row.dataset.search.includes(word));
+                });
+                body.append(search);
+            }
+            if (!options.length) body.append(h('p', { class: 'stmui-menu-foot', text: t('Nothing to choose from here yet.') }));
+            body.append(h('div', { class: 'stmui-menu-list' }, rows));
+            requestAnimationFrame(() => body.querySelector('.stmui-choice-on')?.scrollIntoView({ block: 'center' }));
+        },
+    }));
+}
+
+/** Is this control on screen in its page, i.e. not inside a section SillyTavern has hidden? */
+function inActiveSection(element, root) {
+    for (let node = element; node && node !== root; node = node.parentElement) {
+        if (node.classList?.contains('displayNone') || node.style?.display === 'none') return false;
+    }
+    return true;
+}
+
+function optionsOf(select) {
+    return Array.from(select.options)
+        .filter(option => !option.disabled && !option.hidden && option.value !== '')
+        .map(option => ({ value: option.value, label: option.textContent.trim() || option.value, note: option.parentElement?.tagName === 'OPTGROUP' ? option.parentElement.label : '' }));
+}
+
+function pickFromSelect(select, value) {
+    select.value = value;
+    $j()(select).trigger('change');
+    select.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
+const PRESET_SELECTS = {
+    openai: '#settings_preset_openai',
+    kobold: '#settings_preset',
+    koboldhorde: '#settings_preset',
+    novel: '#settings_preset_novel',
+    textgenerationwebui: '#settings_preset_textgenerationwebui',
+};
+
+function currentPresetSelect() {
+    const id = PRESET_SELECTS[ctx().mainApi];
+    return id ? document.querySelector(id) : null;
+}
+
+function currentModelSelect() {
+    const block = document.getElementById('rm_api_block');
+    if (!block) return null;
+    const candidates = Array.from(block.querySelectorAll('select[id^="model_"], select[id$="_model"], select[id*="model_select"]'))
+        .filter(select => !select.multiple && inActiveSection(select, block) && select.options.length > 1);
+    return candidates[0] ?? null;
+}
+
+function personaChoices() {
+    const power = ctx().powerUserSettings ?? {};
+    const names = power.personas ?? {};
+    const descriptions = power.persona_descriptions ?? {};
+    return Object.entries(names).map(([avatar, name]) => ({
+        value: avatar,
+        label: name || avatar,
+        note: (descriptions[avatar]?.description ?? '').replace(/\s+/g, ' ').slice(0, 70),
+        image: `/thumbnail?type=persona&file=${encodeURIComponent(avatar)}`,
+    })).sort((a, b) => a.label.localeCompare(b.label));
+}
+
+function currentPersona() {
+    const src = document.querySelector('#user_avatar_block .avatar-container.selected')?.dataset.avatarId;
+    return src ?? globalThis.user_avatar ?? '';
+}
+
+async function choosePersona(avatar) {
+    try {
+        const personas = await import('/scripts/personas.js');
+        await personas.setUserAvatar(avatar);
+    } catch (error) {
+        console.warn(LOG, 'Could not switch persona', error);
+        globalThis.toastr?.error(t('Open Personas to switch instead.'), t('Could not switch persona'));
+    }
+}
+
+function openPersonaChooser() {
+    openChoiceSheet({
+        title: t('Switch persona'),
+        subtitle: t('Who you are in the chat'),
+        options: personaChoices(),
+        current: currentPersona(),
+        onPick: choosePersona,
+    });
+}
+
+function openQuickSwitch() {
+    showSheet(new MenuSheet({
+        title: t('Quick switch'),
+        subtitle: t('Change who you are, the connection, the model or the preset.'),
+        fill: body => {
+            const rows = [];
+            const row = (iconName, label, value, onclick, disabled = false) => h('button', {
+                type: 'button', class: 'stmui-menu-row', disabled, onclick,
+            }, [
+                ui(iconName, 'stmui-menu-row-icon'),
+                h('span', { class: 'stmui-row-text' }, [h('span', { text: label }), h('small', { text: value || t('Not set') })]),
+                ui('chevron-right', 'stmui-menu-row-go'),
+            ]);
+            const personaName = document.getElementById('your_name')?.textContent?.trim();
+            rows.push(row('smile', t('Persona'), personaName, () => openPersonaChooser()));
+            const profiles = document.getElementById('connection_profiles');
+            if (profiles && optionsOf(profiles).length) {
+                rows.push(row('plug', t('Connection profile'), profiles.selectedOptions[0]?.textContent.trim(), () => openChoiceSheet({
+                    title: t('Connection profile'),
+                    options: optionsOf(profiles),
+                    current: profiles.value,
+                    onPick: value => pickFromSelect(profiles, value),
+                })));
+            }
+            const model = currentModelSelect();
+            if (model) {
+                rows.push(row('sparkles', t('Model'), model.selectedOptions[0]?.textContent.trim(), () => openChoiceSheet({
+                    title: t('Model'),
+                    options: optionsOf(model),
+                    current: model.value,
+                    onPick: value => {
+                        pickFromSelect(model, value);
+                        globalThis.toastr?.success(model.selectedOptions[0]?.textContent.trim() ?? value, t('Model'), { timeOut: 2000 });
+                    },
+                })));
+            }
+            const preset = currentPresetSelect();
+            if (preset) {
+                rows.push(row('sliders', t('Preset'), preset.selectedOptions[0]?.textContent.trim(), () => openChoiceSheet({
+                    title: t('Preset'),
+                    options: Array.from(preset.options).filter(option => !option.disabled).map(option => ({ value: option.value, label: option.textContent.trim() })),
+                    current: preset.value,
+                    onPick: value => pickFromSelect(preset, value),
+                })));
+            }
+            const status = ctx().onlineStatus;
+            rows.push(row('globe', t('API connection'), status && status !== 'no_connection' ? t('Connected') : t('Not connected'), () => {
+                closeSheet(true);
+                openPage('sys-settings-button');
+            }));
+            body.append(h('div', { class: 'stmui-menu-list' }, rows));
+        },
+    }));
+}
+
+// -- find a setting
+
+const SEARCH_PAGES = ['ai-config-button', 'sys-settings-button', 'advanced-formatting-button', 'user-settings-button', 'extensions-settings-button'];
+
+function ownText(element) {
+    let text = '';
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
+        acceptNode: node => (node.parentElement?.closest('select, option, textarea, script, style, .stmui-skip') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    while (walker.nextNode() && text.length < 160) text += ` ${walker.currentNode.nodeValue}`;
+    return text.replace(/\s+/g, ' ').trim();
+}
+
+function settingSection(row, root) {
+    const parts = [];
+    const drawer = row.closest('.inline-drawer');
+    if (drawer && root.contains(drawer)) {
+        const header = drawer.querySelector(':scope > .inline-drawer-header, :scope > .inline-drawer-toggle');
+        const text = header ? ownText(header) : '';
+        if (text) parts.push(text);
+    }
+    let heading = null;
+    for (const candidate of root.querySelectorAll('h2, h3, h4, h5, .standoutHeader')) {
+        if (candidate.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING) heading = candidate;
+        else break;
+    }
+    const headingText = heading ? ownText(heading) : '';
+    if (headingText && !parts.includes(headingText)) parts.unshift(headingText);
+    return parts.join(' › ').slice(0, 80);
+}
+
+function settingItems(root) {
+    const items = [];
+    const seen = new Set();
+    const labels = new Set();
+    for (const control of root.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea, .menu_button, .checkbox_label')) {
+        if (control.closest('.template_element, #stmui-sheet')) continue;
+        if (!inActiveSection(control, root)) continue;
+        let row = control;
+        let label = '';
+        for (let depth = 0; depth < 5 && row && row !== root; depth++, row = row.parentElement) {
+            label = ownText(row) || (row === control ? (control.getAttribute('title') || control.getAttribute('placeholder') || '') : '');
+            if (label.length >= 2) break;
+        }
+        if (!row || row === root || label.length < 2 || seen.has(row)) continue;
+        seen.add(row);
+        const section = settingSection(row, root);
+        const key = `${label}|${section}`;
+        if (labels.has(key)) continue;
+        labels.add(key);
+        items.push({ row, label: label.length > 90 ? `${label.slice(0, 90)}…` : label, section, search: normalizeText(`${label} ${section}`) });
+    }
+    return items;
+}
+
+function revealSetting(row) {
+    // Open any folded sections around it first.
+    for (let node = row.parentElement; node; node = node.parentElement) {
+        if (node.classList?.contains('inline-drawer-content') && getComputedStyle(node).display === 'none') {
+            node.closest('.inline-drawer')?.querySelector(':scope > .inline-drawer-toggle, :scope > .inline-drawer-header')?.click();
+        }
+    }
+    setTimeout(() => {
+        row.scrollIntoView({ block: 'center', behavior: motionAllowed() ? 'smooth' : 'auto' });
+        row.classList.remove('stmui-flash');
+        void row.offsetWidth;
+        row.classList.add('stmui-flash');
+        setTimeout(() => row.classList.remove('stmui-flash'), 2000);
+    }, 260);
+}
+
+function openSettingSearch() {
+    const pageId = currentPageId();
+    const root = pageId && document.querySelector(`#${pageId} > .drawer-content`);
+    if (!root) return;
+    const items = settingItems(root);
+    const title = pageInfo(drawerById(pageId)).title;
+    showSheet(new MenuSheet({
+        title: t('Find a setting'),
+        subtitle: t('In {page}', { page: t(title) }),
+        fill: body => {
+            const input = h('input', { type: 'search', class: 'text_pole stmui-choice-search', placeholder: t('Type a setting name…'), 'aria-label': t('Find a setting'), enterkeyhint: 'search' });
+            const list = h('div', { class: 'stmui-menu-list' });
+            const foot = h('p', { class: 'stmui-menu-foot' });
+            const render = () => {
+                const words = normalizeText(input.value).split(/\s+/).filter(Boolean);
+                const hits = words.length ? items.filter(item => words.every(word => item.search.includes(word))).slice(0, 60) : [];
+                list.replaceChildren(...hits.map(item => h('button', {
+                    type: 'button',
+                    class: 'stmui-menu-row',
+                    onclick: () => {
+                        closeSheet(true);
+                        revealSetting(item.row);
+                    },
+                }, [
+                    ui('search', 'stmui-menu-row-icon'),
+                    h('span', { class: 'stmui-row-text' }, [h('span', { text: item.label }), item.section ? h('small', { text: item.section }) : null]),
+                ])));
+                list.hidden = !hits.length;
+                foot.textContent = !words.length ? t('{count} settings on this page.', { count: items.length }) : (hits.length ? '' : t('No setting matches that.'));
+            };
+            input.addEventListener('input', render);
+            body.append(input, list, foot);
+            render();
+            setTimeout(() => input.focus(), 250);
+        },
+    }));
+}
+
+// -- install as an app
+
+const install = { prompt: null, originalManifest: undefined };
+
+function isStandalone() {
+    return matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+}
+
+/** Points Chrome at a manifest with a proper home-screen icon while Mobile UI is on. */
+function syncManifest() {
+    const link = document.querySelector('link[rel="manifest"]');
+    if (!link) return;
+    if (install.originalManifest === undefined) install.originalManifest = link.getAttribute('href');
+    const ours = new URL('app.webmanifest', import.meta.url).href;
+    const want = active ? ours : install.originalManifest;
+    if (link.getAttribute('href') !== want) link.setAttribute('href', want);
+    document.documentElement.classList.toggle('stmui-standalone', active && isStandalone());
+}
+
+async function installApp() {
+    if (install.prompt) {
+        const event = install.prompt;
+        install.prompt = null;
+        event.prompt();
+        await event.userChoice.catch(() => null);
+        return;
+    }
+    showSheet(new MenuSheet({
+        title: t('Install as an app'),
+        subtitle: t('Open SillyTavern from your home screen, full screen, without the browser bar.'),
+        fill: body => body.append(h('div', { class: 'stmui-steps' }, [
+            h('p', { text: t('1. Tap Chrome\'s ⋮ menu (top right).') }),
+            h('p', { text: t('2. Tap "Add to Home screen" or "Install app".') }),
+            h('p', { text: t('3. Tap Install. SillyTavern now has its own icon.') }),
+            h('p', { class: 'stmui-menu-foot', text: t('Keep Termux running in the background as usual; the app opens the same SillyTavern.') }),
+        ])),
+    }));
+}
+
+// -- what's new
+
+function compareVersions(a, b) {
+    const pa = String(a).split('.').map(Number);
+    const pb = String(b).split('.').map(Number);
+    for (let i = 0; i < 3; i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff) return diff;
+    }
+    return 0;
+}
+
+function openWhatsNew(since) {
+    const entries = CHANGES.filter(entry => !since || compareVersions(entry.version, since) > 0);
+    showSheet(new MenuSheet({
+        title: t("What's new"),
+        subtitle: t('Mobile UI {version}', { version: VERSION }),
+        fill: body => {
+            for (const entry of (entries.length ? entries : CHANGES.slice(0, 1))) {
+                body.append(h('p', { class: 'stmui-menu-heading', text: entry.version }));
+                body.append(h('ul', { class: 'stmui-news' }, entry.items.map(item => h('li', { text: t(item) }))));
+            }
+        },
+    }));
+}
+
+function maybeShowWhatsNew() {
+    if (!active) return;
+    const seen = settings.lastSeenVersion;
+    settings.lastSeenVersion = VERSION;
+    saveSettings();
+    // Only after an update, never on a fresh install.
+    if (seen && compareVersions(VERSION, seen) > 0) setTimeout(() => openWhatsNew(seen), 1200);
+}
+
+// -- language
+
+function applyLanguage() {
+    setLocale(ctx().getCurrentLocale?.() ?? navigator.language);
+    const root = document.documentElement;
+    root.classList.toggle('stmui-rtl', active && isRtl());
+    if (active) {
+        root.style.setProperty('--stmui-l-save', JSON.stringify(t('Save')));
+        root.style.setProperty('--stmui-l-cancel', JSON.stringify(t('Cancel')));
+    } else {
+        root.style.removeProperty('--stmui-l-save');
+        root.style.removeProperty('--stmui-l-cancel');
+    }
+}
+
+function applyTextSize() {
+    const root = document.documentElement;
+    if (active && settings.textSize && settings.textSize !== 'normal') root.dataset.stmuiText = settings.textSize;
+    else delete root.dataset.stmuiText;
+}
+
+function syncExtras() {
+    applyTextSize();
+    applyLanguage();
+    syncEditorState();
+    syncServerWatch();
+    syncManifest();
+    document.documentElement.classList.toggle('stmui-fast-chat', active && settings.fastChat);
+    syncJumpButton();
+    syncPersonaTabs();
+    syncPromptNameBox();
+    if (!active || !settings.keepAwake) setAwake(false);
+    if (!active || !settings.imageViewer) closeViewer(true);
+    if (active) patchClipboard();
+    if (extras.wired) return;
+    extras.wired = true;
+    // The prompt editor slides over the Presets page: keep its name box and the bar title current.
+    const editor = promptEditor();
+    if (editor) {
+        // Its slide animation changes the style every frame; react a few times a second at most.
+        let timer = 0;
+        new MutationObserver(() => {
+            if (timer || !active) return;
+            timer = window.setTimeout(() => {
+                timer = 0;
+                syncPromptNameBox();
+                shell?.update();
+            }, 60);
+        }).observe(editor, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    // Capture phase: runs before SillyTavern's own delegated handlers.
+    document.addEventListener('pointerdown', onSendPointerDown, true);
+    document.addEventListener('click', onSendClick, true);
+    document.addEventListener('click', onMessageMenuClick, true);
+    document.addEventListener('click', onEditCopyClick, true);
+    document.addEventListener('click', onAvatarClick, true);
+    document.addEventListener('touchstart', onToastTouchStart, { passive: true });
+    document.addEventListener('touchmove', onToastTouchMove, { passive: true });
+    document.addEventListener('touchend', onToastTouchEnd);
+    document.addEventListener('touchcancel', onToastTouchEnd);
+    document.addEventListener('input', onDraftInput, true);
+    document.addEventListener('visibilitychange', onVisibility);
+    document.addEventListener('pointerdown', onMessagePressStart, true);
+    document.addEventListener('pointermove', onMessagePressMove, true);
+    for (const type of ['pointerup', 'pointercancel', 'scroll']) document.addEventListener(type, onMessagePressEnd, true);
+    document.addEventListener('click', onPressAfterEffects, true);
+    document.addEventListener('contextmenu', onPressAfterEffects, true);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') scheduleServerCheck(300);
+    });
+    window.addEventListener('online', () => scheduleServerCheck(300));
+    window.addEventListener('offline', () => scheduleServerCheck(300));
+    window.addEventListener('beforeinstallprompt', event => {
+        event.preventDefault();
+        install.prompt = event;
+    });
+    window.addEventListener('appinstalled', () => {
+        install.prompt = null;
+        globalThis.toastr?.success(t('SillyTavern is on your home screen now.'), t('Installed'));
+    });
+}
+
+function textSizeControl() {
+    return h('div', { class: 'stmui-segmented stmui-text-seg', role: 'group', 'aria-label': 'Chat text size' },
+        Object.entries(TEXT_SIZES).map(([size, label]) => h('button', {
+            type: 'button',
+            class: `stmui-seg ${settings.textSize === size ? 'stmui-seg-on' : ''}`,
+            'aria-pressed': String(settings.textSize === size),
+            'aria-label': label,
+            onclick: () => setAppearance('textSize', size),
+        }, [h('span', { class: `stmui-aa stmui-aa-${size}`, text: 'Aa' })])));
+}
+
+function openExtrasSheet() {
+    showSheet(new MenuSheet({
+        title: 'Phone features',
+        subtitle: 'Small helpers that make SillyTavern nicer on a phone.',
+        fill: body => {
+            body.append(h('p', { class: 'stmui-menu-heading', text: 'Chat text size' }));
+            body.append(textSizeControl());
+            body.append(h('p', { class: 'stmui-menu-heading', text: 'Helpers' }));
+            body.append(h('div', { class: 'stmui-menu-list' }, EXTRAS.map(extra => switchRow(extra.key, extra.label, extra.hint))));
+        },
+    }));
+}
+
+// ------------------------------------------------------------ activation
+
+function setFeatureClasses() {
+    const root = document.documentElement;
+    root.classList.toggle('stmui-on', active);
+    root.classList.toggle('stmui-touch', active && settings.touchSizing);
+    root.classList.toggle('stmui-shell', active && settings.appShell);
+    root.classList.toggle('stmui-chat', active && settings.chatStyle);
+}
+
+function applyState() {
+    const next = shouldBeActive();
+    const changed = next !== active;
+    active = next;
+    setFeatureClasses();
+    applyAppearance();
+    watchRanges(active && settings.touchSizing);
+    if (active) startObserver();
+    else {
+        stopObserver();
+        closeSheet(true);
+    }
+    syncShell();
+    const backGesture = active && settings.backGesture;
+    watchOverlays(backGesture);
+    if (!backGesture) resetHistoryTracking();
+    else scheduleHistorySync();
+    scan();
+    syncWandShortcut();
+    syncExtras();
+    updateStatusLine();
+    if (changed) console.info(LOG, active ? 'active' : 'inactive');
+}
+
+// ------------------------------------------------------------- settings UI
+
+function updateStatusLine() {
+    const line = document.getElementById('stmui_status');
+    if (!line) return;
+    const mode = readMode();
+    let text;
+    if (!settings.enabled) text = 'Off. The original interface is shown.';
+    else if (mode === 'never') text = 'Turned off on this device. The original interface is shown.';
+    else if (mode === 'always') text = 'Always on for this device.';
+    else text = detectPhone() ? 'Phone detected. Mobile UI is on.' : 'Not a phone, so the original interface is shown.';
+    line.textContent = text;
+    line.classList.toggle('stmui-status-active', active);
+}
+
+function buildSettings() {
+    if (document.getElementById('stmui_settings')) return;
+    const container = document.getElementById('extensions_settings2') ?? document.getElementById('extensions_settings');
+    if (!container) return;
+
+    const check = (id, label, hint) => h('label', { class: 'checkbox_label stmui-check', for: id }, [
+        h('input', { type: 'checkbox', id }),
+        h('span', { class: 'stmui-check-text' }, [
+            h('span', { class: 'stmui-check-label', text: label }),
+            hint ? h('small', { class: 'stmui-check-hint', text: hint }) : null,
+        ]),
+    ]);
+
+    const modeSelect = h('select', { id: 'stmui_mode', class: 'text_pole' }, [
+        h('option', { value: 'auto', text: 'Automatic: phones only' }),
+        h('option', { value: 'always', text: 'Always on (this device)' }),
+        h('option', { value: 'never', text: 'Off (this device)' }),
+    ]);
+
+    const panel = h('div', { id: 'stmui_settings', class: 'stmui-settings extension_container' }, [
+        h('div', { class: 'inline-drawer' }, [
+            h('div', { class: 'inline-drawer-toggle inline-drawer-header' }, [
+                h('b', { text: 'Mobile UI' }),
+                h('div', { class: 'inline-drawer-icon fa-solid fa-circle-chevron-down down' }),
+            ]),
+            h('div', { class: 'inline-drawer-content' }, [
+                check('stmui_enabled', 'Enable Mobile UI', 'Off brings back the original interface.'),
+                h('p', { id: 'stmui_status', class: 'stmui-status-line' }),
+                h('label', { class: 'stmui-field', for: 'stmui_mode' }, [
+                    h('span', { class: 'stmui-field-label', text: 'Use it on this device' }),
+                    modeSelect,
+                ]),
+                h('small', { class: 'stmui-note', text: 'Pick "Always on" if your phone is not detected.' }),
+                h('hr'),
+                h('label', { class: 'stmui-field', for: 'stmui_theme' }, [
+                    h('span', { class: 'stmui-field-label', text: 'Theme' }),
+                    h('select', { id: 'stmui_theme', class: 'text_pole' }, [
+                        h('option', { value: 'st', text: 'Your SillyTavern theme' }),
+                        ...THEMES.map(theme => h('option', { value: theme.id, text: `${theme.name}: ${theme.note}` })),
+                    ]),
+                ]),
+                h('label', { class: 'stmui-field', for: 'stmui_motion' }, [
+                    h('span', { class: 'stmui-field-label', text: 'Animations' }),
+                    h('select', { id: 'stmui_motion', class: 'text_pole' }, Object.entries(MOTION_LABELS).map(([value, text]) => h('option', { value, text }))),
+                ]),
+                check('stmui_backdrop', 'Theme background', "Use the theme's backdrop instead of your chat background."),
+                check('stmui_font', 'Modern font', "Your phone's own system font."),
+                check('stmui_icons', 'New icons', 'Rounded line icons everywhere.'),
+                h('label', { class: 'stmui-field', for: 'stmui_textsize' }, [
+                    h('span', { class: 'stmui-field-label', text: 'Chat text size' }),
+                    h('select', { id: 'stmui_textsize', class: 'text_pole' }, Object.entries(TEXT_SIZES).map(([value, text]) => h('option', { value, text }))),
+                ]),
+                h('hr'),
+                ...EXTRAS.map(extra => check(extra.id, extra.label, extra.hint)),
+                h('hr'),
+                check('stmui_shell', 'App navigation', 'Top bar with the current character, and tabs at the bottom.'),
+                check('stmui_chat', 'Modern chat look', 'Message cards, bigger text and a rounded message box.'),
+                check('stmui_touch', 'Touch-friendly panels', 'Bigger buttons and sliders, roomier settings, bottom-sheet menus.'),
+                check('stmui_back', 'Back gesture closes panels', 'Android back closes the open page, popup or sheet first.'),
+                check('stmui_lorebook', 'Easy lorebook picker', 'Searchable list for global, character, chat and persona lorebooks.'),
+                check('stmui_wand', 'Lorebooks shortcut in the ✨ menu', ''),
+                check('stmui_long', 'Searchable long dropdowns (experimental)', 'Use the same list for any dropdown with 14 or more choices.'),
+                h('small', { class: 'stmui-note', text: 'Changes apply right away. Nothing here changes your characters, chats or lorebooks.' }),
+            ]),
+        ]),
+    ]);
+    container.append(panel);
+
+    const bind = (id, key, appearance = false) => {
+        const input = document.getElementById(id);
+        input.checked = !!settings[key];
+        input.addEventListener('change', () => {
+            if (appearance) {
+                setAppearance(key, input.checked);
+                return;
+            }
+            settings[key] = input.checked;
+            saveSettings();
+            applyState();
+        });
+    };
+    bind('stmui_enabled', 'enabled');
+    bind('stmui_shell', 'appShell');
+    bind('stmui_chat', 'chatStyle');
+    bind('stmui_touch', 'touchSizing');
+    bind('stmui_back', 'backGesture');
+    bind('stmui_lorebook', 'lorebookPicker');
+    bind('stmui_wand', 'wandShortcut');
+    bind('stmui_long', 'longSelects');
+    bind('stmui_backdrop', 'themeBackdrop', true);
+    bind('stmui_font', 'modernFont', true);
+    bind('stmui_icons', 'customIcons', true);
+    for (const extra of EXTRAS) bind(extra.id, extra.key, true);
+    for (const [id, key] of [['stmui_theme', 'theme'], ['stmui_motion', 'motion'], ['stmui_textsize', 'textSize']]) {
+        const select = document.getElementById(id);
+        select.value = settings[key];
+        select.addEventListener('change', () => setAppearance(key, select.value));
+    }
+
+    modeSelect.value = readMode();
+    modeSelect.addEventListener('change', () => {
+        writeMode(modeSelect.value);
+        applyState();
+    });
+    updateStatusLine();
+}
+
+/** Keeps the Extensions-panel controls in step when settings change from a sheet. */
+function syncSettingsInputs() {
+    const pairs = { stmui_backdrop: 'themeBackdrop', stmui_font: 'modernFont', stmui_icons: 'customIcons' };
+    for (const extra of EXTRAS) pairs[extra.id] = extra.key;
+    for (const [id, key] of Object.entries(pairs)) {
+        const input = document.getElementById(id);
+        if (input) input.checked = !!settings[key];
+    }
+    for (const [id, key] of [['stmui_theme', 'theme'], ['stmui_motion', 'motion'], ['stmui_textsize', 'textSize']]) {
+        const select = document.getElementById(id);
+        if (select) select.value = settings[key];
+    }
+}
+
+// ------------------------------------------------------------------- init
+
+function init() {
+    if (!globalThis.SillyTavern?.getContext || !globalThis.jQuery) {
+        console.warn(LOG, 'SillyTavern context is not available; extension not started.');
+        return;
+    }
+    loadSettings();
+    // Pick the language before anything is drawn.
+    setLocale(ctx().getCurrentLocale?.() ?? navigator.language);
+    buildSettings();
+    applyState();
+
+    let resizeTimer = 0;
+    const reevaluate = () => {
+        window.clearTimeout(resizeTimer);
+        resizeTimer = window.setTimeout(applyState, 150);
+    };
+    window.addEventListener('resize', reevaluate);
+    window.addEventListener('orientationchange', reevaluate);
+    window.addEventListener('popstate', onPopState);
+    document.addEventListener('focusin', () => shell?.checkKeyboard());
+    document.addEventListener('focusout', () => setTimeout(() => shell?.checkKeyboard(), 50));
+
+    const { eventSource, event_types } = ctx();
+    const refreshShell = () => shell?.update();
+    eventSource?.on?.(event_types.APP_READY, () => {
+        buildSettings();
+        applyState();
+        // SillyTavern puts back the last message box text on load; sort it into the right chat.
+        restoreDraft();
+        applyLanguage();
+        maybeShowWhatsNew();
+    });
+    eventSource?.on?.(event_types.CHAT_CHANGED, () => {
+        sheet?.refresh();
+        shell?.onChatChanged();
+        restoreDraft();
+        // A new chat starts at the bottom; hide the jump button until you scroll up.
+        setTimeout(onChatScroll, 300);
+    });
+    if (event_types.MESSAGE_SENT) eventSource?.on?.(event_types.MESSAGE_SENT, clearDraft);
+    if (event_types.GENERATION_STARTED) eventSource?.on?.(event_types.GENERATION_STARTED, () => onGenerating(true));
+    for (const name of ['GENERATION_ENDED', 'GENERATION_STOPPED']) {
+        if (event_types[name]) eventSource?.on?.(event_types[name], () => onGenerating(false));
+    }
+    for (const name of ['ONLINE_STATUS_CHANGED', 'CHARACTER_EDITED', 'CHARACTER_RENAMED', 'GROUP_UPDATED', 'SETTINGS_UPDATED']) {
+        if (event_types[name]) eventSource?.on?.(event_types[name], refreshShell);
+    }
+    // The wand menu can be (re)built after extensions load.
+    setTimeout(syncWandShortcut, 1500);
+    setTimeout(syncWandShortcut, 5000);
+}
+
+init();
