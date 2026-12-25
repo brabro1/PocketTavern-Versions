@@ -1,0 +1,220 @@
+/* Picks (src/ui/picks.js): pictures with names in a row that scrolls sideways, on Chats home and in Characters. */
+
+/* A row that scrolls sideways (the quick picks): ‹ and › sit over its ends on desktop while there is more to
+   see; the wheel and a mouse drag scroll it too (src/ui/picks.js → scrollRow). */
+.pt-scroll-row {
+    position: relative;
+}
+
+.pt-scroll-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: none;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    transform: translateY(-50%);
+    padding: 0;
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius-full);
+    background: var(--pt-surface-elevated);
+    box-shadow: var(--pt-shadow-float);
+    color: var(--pt-text-primary);
+    cursor: pointer;
+}
+
+.pt-scroll-arrow--start {
+    inset-inline-start: calc(-1 * var(--pt-space-2));
+}
+
+.pt-scroll-arrow--end {
+    inset-inline-end: calc(-1 * var(--pt-space-2));
+}
+
+html.pt-desktop .pt-scroll-row--start .pt-scroll-arrow--start,
+html.pt-desktop .pt-scroll-row--end .pt-scroll-arrow--end {
+    display: grid;
+}
+
+html.pt-rtl .pt-scroll-arrow svg {
+    transform: scaleX(-1);
+}
+
+.pt-scroll-row-dragging {
+    cursor: grabbing;
+    user-select: none;
+}
+
+.pt-scroll-row-dragging .pt-quick-pick {
+    pointer-events: none;
+}
+
+/* Most chatted picks (DESIGN.md → Chats (home)): compact character cards in a horizontal scrolling strip
+   with 56px avatar, bold name and usage caption. The top/open card gets a clean accent highlight. */
+.pt-quick-picks {
+    display: flex;
+    gap: var(--pt-space-2);
+    margin: 0 calc(-1 * var(--pt-space-4));
+    padding: var(--pt-space-1) var(--pt-space-4);
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: var(--pt-space-4);
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.pt-quick-picks::-webkit-scrollbar {
+    display: none;
+}
+
+.pt-quick-pick {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--pt-space-1);
+    width: 84px;
+    padding: var(--pt-space-2);
+    border: 1px solid var(--pt-border);
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface);
+    box-shadow: var(--pt-highlight), var(--pt-shadow-card);
+    color: var(--pt-text-primary);
+    font-family: var(--pt-font-ui);
+    cursor: pointer;
+    scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.pt-quick-pick:active {
+    background: var(--pt-surface-elevated);
+}
+
+.pt-quick-pick .pt-avatar {
+    box-shadow: var(--pt-shadow-card);
+}
+
+.pt-quick-pick--top {
+    border-color: color-mix(in srgb, var(--pt-accent) 36%, var(--pt-border));
+    background: color-mix(in srgb, var(--pt-accent-soft) 32%, var(--pt-surface));
+}
+
+.pt-quick-pick--open {
+    border-color: color-mix(in srgb, var(--pt-accent) 62%, var(--pt-border));
+    box-shadow: var(--pt-highlight), var(--pt-glow-soft);
+}
+
+.pt-quick-pick--open .pt-avatar {
+    outline: 2px solid var(--pt-accent);
+    outline-offset: 2px;
+}
+
+.pt-quick-pick-name {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--pt-text-primary);
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.pt-quick-pick-meta {
+    max-width: 100%;
+    overflow: hidden;
+    color: var(--pt-text-muted);
+    font-size: var(--pt-text-xs);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .pt-quick-pick:hover {
+        border-color: color-mix(in srgb, var(--pt-accent) 38%, var(--pt-border));
+        background: var(--pt-surface-elevated);
+        transform: translateY(-2px);
+    }
+}
+
+html.pt-motion-full .pt-quick-pick {
+    transition: transform var(--pt-dur-fast) var(--pt-ease), background-color var(--pt-dur-fast) var(--pt-ease), border-color var(--pt-dur-fast) var(--pt-ease);
+}
+
+/* Portrait picks (Characters → Favorites): small 3:4 cards like the character grid's, the picture filling the
+   card and the name on a neutral scrim at its foot. They scroll sideways in the same row as the picks above. */
+.pt-pick-card {
+    position: relative;
+    display: block;
+    flex: 0 0 auto;
+    overflow: hidden;
+    width: 88px;
+    aspect-ratio: 3 / 4;
+    padding: 0;
+    border: 0;
+    border-radius: var(--pt-radius);
+    background: var(--pt-surface-elevated);
+    box-shadow: var(--pt-shadow-card), inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    color: var(--pt-on-avatar);
+    font-family: var(--pt-font-ui);
+    cursor: pointer;
+    scroll-snap-align: start;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+}
+
+/* The picture (or the name's initial on its colour) fills the card, whatever SillyTavern's avatar shape. */
+.pt-pick-card .pt-avatar {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+    --pt-avatar-size: 88px;
+}
+
+.pt-pick-card .pt-avatar-img {
+    object-position: center 20%;
+}
+
+.pt-pick-card .pt-avatar--initial {
+    align-items: center;
+    padding-block-end: var(--pt-space-5);
+}
+
+.pt-pick-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 42%, rgb(0 0 0 / 0.32) 70%, var(--pt-photo-scrim) 100%);
+    pointer-events: none;
+}
+
+.pt-pick-card-name {
+    position: absolute;
+    inset-inline: var(--pt-space-2);
+    inset-block-end: var(--pt-space-2);
+    z-index: 1;
+    overflow: hidden;
+    font-size: var(--pt-text-xs);
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (hover: hover) {
+    .pt-pick-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--pt-shadow-raise);
+    }
+}
+
+html.pt-motion-full .pt-pick-card,
+html.pt-motion-light .pt-pick-card {
+    transition: transform var(--pt-dur-fast) var(--pt-ease);
+}
