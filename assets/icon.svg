@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Pocket Tavern</title>
+  <rect width="512" height="512" rx="114" fill="#111215"/>
+  <!-- A pocket and a handle: a tankard, and the letter P. -->
+  <path fill="#F5F3EF" transform="translate(118 114) scale(.845)" d="M0 0H184V244A92 92 0 0 1 0 244ZM208 0H224A100 100 0 0 1 224 200H208V144H224A44 44 0 0 0 224 56H208Z"/>
+</svg>
